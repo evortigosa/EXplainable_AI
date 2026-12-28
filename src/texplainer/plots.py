@@ -1,0 +1,66 @@
+"""SHAP-style plots of explanations. Requires the ``plots`` extra."""
+
+from __future__ import annotations
+
+import warnings
+from typing import TYPE_CHECKING
+
+import numpy as np
+
+from xai_evaluation import Explanation
+
+if TYPE_CHECKING:
+    from matplotlib.axes import Axes
+
+
+def waterfall(explanation: Explanation, row: int = 0, *, max_display: int = 10) -> Axes:
+    """
+    Show how the attributions of one instance add up from the base value, in a new figure.
+    What they add up to, ``explanation.reconstruction[row]``, is labeled ``f(x)``. If this is not the prediction, which
+    is usual for ``attribution="taylor"``, the prediction is given below the axis.
+    """
+    import matplotlib.pyplot as plt
+    import shap
+
+    if np.isnan(explanation.base_values[row]):
+        raise ValueError(
+            "these attributions are slopes and do not add up; explain with the default attribution instead"
+        )
+    figure = plt.figure()
+    shap.plots.waterfall(explanation.to_shap()[row], max_display=max_display, show=False)
+    axes = figure.axes[0]
+    label = f"Effects on the {_explained_output(explanation[row])}"
+    total, prediction = (f"{x[row]:.3f}" for x in (explanation.reconstruction, explanation.predictions))
+    if total != prediction:
+        label += ". The prediction is " + prediction.replace("-", "\N{MINUS SIGN}")
+    axes.set_xlabel(label, labelpad=22, fontsize=12)
+    return axes
+
+
+def beeswarm(explanation: Explanation, *, max_display: int = 10, label: str | None = None) -> Axes:
+    """
+    Summarize the attributions of many instances in a new figure, with one dot per instance and feature.
+    Explain a fixed class, ``explainer(X, target=...)``, to make the signs comparable between instances. By default,
+    every instance is explained for its most probable class, and the plot would mix the effects on different classes.
+    """
+    import matplotlib.pyplot as plt
+    import shap
+
+    if len(np.unique(explanation.targets)) > 1:
+        warnings.warn(
+            "This plot mixes the effects on different targets, so that signs cannot be compared between instances. "
+            "Explain only one of them, e.g. explainer(X, target=1).",
+            stacklevel=2,
+        )
+    figure = plt.figure()
+    shap.plots.beeswarm(explanation.to_shap(), max_display=max_display, show=False)
+    axes = figure.axes[0]
+    axes.set_xlabel(label or f"Effect on the {_explained_output(explanation)}")
+    return axes
+
+
+def _explained_output(explanation: Explanation) -> str:
+    """Name of the explained output, with the class or position if there are several, and it is always the same."""
+    targets, n_outputs = np.unique(explanation.targets), explanation.n_outputs
+    has_several = explanation.output != "prediction" if n_outputs is None else n_outputs > 1
+    return f"{explanation.output} of target {targets[0]}" if has_several and len(targets) == 1 else explanation.output

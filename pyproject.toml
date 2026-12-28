@@ -1,0 +1,76 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "t-explainer"
+dynamic = ["version"]
+description = "Deterministic, model-agnostic feature attributions, and metrics to evaluate those of any method"
+readme = "README.md"
+requires-python = ">=3.10"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Evandro S. Ortigossa" }]
+keywords = ["explainable AI", "XAI", "interpretability", "feature attribution", "machine learning"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Intended Audience :: Science/Research",
+    "Programming Language :: Python :: 3",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+    "Typing :: Typed",
+]
+dependencies = ["numpy>=1.24", "pandas>=2.0", "scikit-learn>=1.3", "scipy>=1.10"]
+
+[project.optional-dependencies]
+plots = ["matplotlib>=3.7", "shap>=0.44"]
+baselines = ["lime>=0.2.0.1", "shap>=0.44"]
+captum = ["captum>=0.7", "torch>=2.1"]
+dev = [
+    "t-explainer[plots,baselines,captum]",
+    "lightgbm>=4.0",
+    "xgboost>=2.0,<3.1",
+    "build",
+    "mypy",
+    "pandas-stubs",
+    "pytest",
+    "ruff",
+]
+
+[project.urls]
+Repository = "https://github.com/evortigosa/EXplainable_AI"
+Paper = "https://doi.org/10.1109/MIS.2025.3564330"
+
+[tool.hatch.version]
+path = "src/texplainer/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/texplainer", "src/xai_evaluation"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src", "/tests", "/CHANGELOG.md", "/CITATION.cff"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+filterwarnings = [
+    "error::RuntimeWarning:texplainer",
+    "error::RuntimeWarning:xai_evaluation",
+    "ignore:Setting forward, backward hooks:UserWarning",  # from Captum
+]
+
+[tool.ruff]
+line-length = 120
+extend-exclude = ["research"]
+
+[tool.ruff.lint]
+select = ["B", "E", "F", "I", "NPY", "UP"]
+
+[tool.mypy]
+files = ["src"]
+strict = true
+disallow_any_generics = false
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = ["captum.*", "lime.*", "scipy.*", "shap.*", "sklearn.*"]
+ignore_missing_imports = true

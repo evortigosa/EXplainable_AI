@@ -1,0 +1,967 @@
+data,model,explainer,error,same first,wrong signs
+4-FT,network,T-Explainer,0.010975,0.99,0
+4-FT,network,"T-Explainer, no further values",0.021503,1,0
+4-FT,network,"T-Explainer, 16 further values",0.0099086,1,0
+4-FT,network,"T-Explainer, taylor",0.35009,0.97,0.027322
+4-FT,network,"SHAP, 100 rows",0.12005,0.88,0.0054645
+4-FT,network,"SHAP, equal cost",0.10072,0.93,0.0054645
+4-FT,network,LIME,0.30126,0.76,0.043716
+clusters,network,T-Explainer,0.22609,0.85,0.0067114
+clusters,network,"T-Explainer, no further values",0.24095,0.85,0.0083893
+clusters,network,"T-Explainer, 16 further values",0.19752,0.86,0.0067114
+clusters,network,"T-Explainer, taylor",0.86418,0.65,0.09396
+clusters,network,"SHAP, 100 rows",0.15557,0.83,0.0016779
+clusters,network,"SHAP, equal cost",0.551,0.67,0.040268
+clusters,network,LIME,0.71033,0.38,0.082215
+breast cancer,network,T-Explainer,0.17551,0.87,0
+breast cancer,network,"T-Explainer, no further values",0.17818,0.85,0
+breast cancer,network,"T-Explainer, 16 further values",0.17325,0.88,0
+breast cancer,network,"T-Explainer, taylor",0.38498,0.78,0.0019724
+breast cancer,network,"SHAP, 100 rows",0.20283,0.85,0
+breast cancer,network,"SHAP, equal cost",0.47075,0.69,0.015779
+breast cancer,network,LIME,0.67873,0.68,0.018738
+wine,network,T-Explainer,0.097853,0.94444,0
+wine,network,"T-Explainer, no further values",0.12111,0.86111,0
+wine,network,"T-Explainer, 16 further values",0.096107,0.94444,0
+wine,network,"T-Explainer, taylor",0.50241,0.63889,0.044335
+wine,network,"SHAP, 100 rows",0.043253,0.83333,0
+wine,network,"SHAP, equal cost",0.14409,0.77778,0
+wine,network,LIME,0.36715,0.61111,0.034483
+digits,network,T-Explainer,0.14715,0.77,0
+digits,network,"T-Explainer, no further values",0.16153,0.83,0
+digits,network,"T-Explainer, 16 further values",0.14879,0.77,0
+digits,network,"T-Explainer, taylor",0.57882,0.59,0.080202
+digits,network,"SHAP, 100 rows",0.14047,0.79,0
+digits,network,"SHAP, equal cost",0.4038,0.58,0.0036127
+digits,network,LIME,0.46241,0.51,0.017341
+diabetes,network,T-Explainer,0.14658,0.95506,0
+diabetes,network,"T-Explainer, no further values",0.16769,0.92135,0
+diabetes,network,"T-Explainer, 16 further values",0.1422,0.95506,0
+diabetes,network,"T-Explainer, taylor",0.67177,0.65169,0.092199
+diabetes,network,"SHAP, 100 rows",0.14263,0.8764,0
+diabetes,network,"SHAP, equal cost",0.33078,0.79775,0.016548
+diabetes,network,LIME,0.57921,0.52809,0.023641
+20-FT,network,T-Explainer,0.22734,0.86,0.0018832
+20-FT,network,"T-Explainer, no further values",0.23267,0.87,0.0056497
+20-FT,network,"T-Explainer, 16 further values",0.21003,0.88,0.0018832
+20-FT,network,"T-Explainer, taylor",0.84403,0.68,0.088512
+20-FT,network,"SHAP, 100 rows",0.17915,0.92,0
+20-FT,network,"SHAP, equal cost",0.57326,0.66,0.050847
+20-FT,network,LIME,0.75725,0.49,0.11111
+16-FT,network,T-Explainer,0.18233,0.92,0
+16-FT,network,"T-Explainer, no further values",0.19267,0.9,0
+16-FT,network,"T-Explainer, 16 further values",0.17139,0.92,0
+16-FT,network,"T-Explainer, taylor",0.75078,0.67,0.078603
+16-FT,network,"SHAP, 100 rows",0.18232,0.87,0
+16-FT,network,"SHAP, equal cost",0.50495,0.78,0.039301
+16-FT,network,LIME,0.73441,0.51,0.067686
+banknote,network,T-Explainer,0.04587,0.96,0
+banknote,network,"T-Explainer, no further values",0.04762,0.96,0
+banknote,network,"T-Explainer, 16 further values",0.045135,0.96,0
+banknote,network,"T-Explainer, taylor",0.2768,0.89,0.012295
+banknote,network,"SHAP, 100 rows",0.083538,0.94,0
+banknote,network,"SHAP, equal cost",0.25279,0.91,0.0040984
+banknote,network,LIME,0.30924,0.62,0.0040984
+german credit,network,T-Explainer,0.28653,0.72,0.0039062
+german credit,network,"T-Explainer, no further values",0.29206,0.74,0.0026042
+german credit,network,"T-Explainer, 16 further values",0.2871,0.73,0.0039062
+german credit,network,"T-Explainer, taylor",1.0329,0.51,0.10547
+german credit,network,"SHAP, 100 rows",0.24225,0.86,0
+german credit,network,"SHAP, equal cost",0.85285,0.54,0.29688
+german credit,network,LIME,0.68863,0.39,0.13411
+higgs,network,T-Explainer,0.35029,0.69,0.01354
+higgs,network,"T-Explainer, no further values",0.37023,0.68,0.027079
+higgs,network,"T-Explainer, 16 further values",0.34128,0.67,0.014507
+higgs,network,"T-Explainer, taylor",1.3487,0.23,0.066731
+higgs,network,"SHAP, 100 rows",0.19613,0.78,0.00096712
+higgs,network,"SHAP, equal cost",0.68628,0.36,0.056093
+higgs,network,LIME,0.79884,0.46,0.20116
+biodegradation,network,T-Explainer,0.13705,0.9,0
+biodegradation,network,"T-Explainer, no further values",0.14783,0.89,0
+biodegradation,network,"T-Explainer, 16 further values",0.13861,0.9,0
+biodegradation,network,"T-Explainer, taylor",0.57196,0.67,0.026347
+biodegradation,network,"SHAP, 100 rows",0.28398,0.89,0.0011976
+biodegradation,network,"SHAP, equal cost",0.56294,0.71,0.0071856
+biodegradation,network,LIME,0.59788,0.54,0.027545
+blood donors,network,T-Explainer,0.015416,1,0
+blood donors,network,"T-Explainer, no further values",0.023423,0.99,0
+blood donors,network,"T-Explainer, 16 further values",0.015493,1,0
+blood donors,network,"T-Explainer, taylor",0.33063,0.73,0
+blood donors,network,"SHAP, 100 rows",0.19559,0.94,0
+blood donors,network,"SHAP, equal cost",0.44227,0.76,0.033003
+blood donors,network,LIME,0.31752,0.83,0.023102
+eeg,network,T-Explainer,0.2301,0.9,0.0019841
+eeg,network,"T-Explainer, no further values",0.24719,0.9,0.0079365
+eeg,network,"T-Explainer, 16 further values",0.22847,0.9,0.0019841
+eeg,network,"T-Explainer, taylor",0.91089,0.54,0.14087
+eeg,network,"SHAP, 100 rows",0.183,0.86,0
+eeg,network,"SHAP, equal cost",0.33322,0.81,0.0079365
+eeg,network,LIME,0.74875,0.38,0.089286
+electricity,network,T-Explainer,0.069269,0.96,0
+electricity,network,"T-Explainer, no further values",0.088451,0.95,0
+electricity,network,"T-Explainer, 16 further values",0.068061,0.95,0
+electricity,network,"T-Explainer, taylor",0.59469,0.66,0.13703
+electricity,network,"SHAP, 100 rows",0.11953,0.94,0
+electricity,network,"SHAP, equal cost",0.20189,0.81,0
+electricity,network,LIME,0.57313,0.79,0.093294
+ionosphere,network,T-Explainer,0.15398,0.83099,0
+ionosphere,network,"T-Explainer, no further values",0.1647,0.80282,0
+ionosphere,network,"T-Explainer, 16 further values",0.15061,0.87324,0
+ionosphere,network,"T-Explainer, taylor",0.53888,0.56338,0.025404
+ionosphere,network,"SHAP, 100 rows",0.12248,0.90141,0
+ionosphere,network,"SHAP, equal cost",0.29799,0.73239,0.0069284
+ionosphere,network,LIME,0.56406,0.35211,0.078522
+magic telescope,network,T-Explainer,0.10924,0.97,0
+magic telescope,network,"T-Explainer, no further values",0.1337,0.96,0
+magic telescope,network,"T-Explainer, 16 further values",0.10526,0.97,0
+magic telescope,network,"T-Explainer, taylor",0.757,0.67,0.10219
+magic telescope,network,"SHAP, 100 rows",0.12168,0.94,0
+magic telescope,network,"SHAP, equal cost",0.30935,0.86,0.0097324
+magic telescope,network,LIME,0.55873,0.45,0.034063
+pen digits,network,T-Explainer,0.14654,0.88,0
+pen digits,network,"T-Explainer, no further values",0.15795,0.9,0
+pen digits,network,"T-Explainer, 16 further values",0.14971,0.88,0
+pen digits,network,"T-Explainer, taylor",0.6438,0.49,0.12147
+pen digits,network,"SHAP, 100 rows",0.09312,0.91,0
+pen digits,network,"SHAP, equal cost",0.27793,0.68,0
+pen digits,network,LIME,0.48578,0.79,0.048023
+phoneme,network,T-Explainer,0.12064,0.92,0
+phoneme,network,"T-Explainer, no further values",0.15936,0.92,0
+phoneme,network,"T-Explainer, 16 further values",0.1067,0.94,0
+phoneme,network,"T-Explainer, taylor",1.1873,0.32,0.41493
+phoneme,network,"SHAP, 100 rows",0.13515,0.85,0
+phoneme,network,"SHAP, equal cost",0.40164,0.59,0.023881
+phoneme,network,LIME,0.59789,0.58,0.14627
+pima diabetes,network,T-Explainer,0.036637,0.99,0
+pima diabetes,network,"T-Explainer, no further values",0.049783,0.97,0
+pima diabetes,network,"T-Explainer, 16 further values",0.032313,0.99,0
+pima diabetes,network,"T-Explainer, taylor",0.37216,0.73,0.037975
+pima diabetes,network,"SHAP, 100 rows",0.13659,0.91,0.0031646
+pima diabetes,network,"SHAP, equal cost",0.20409,0.88,0.0063291
+pima diabetes,network,LIME,0.40339,0.72,0
+satellite image,network,T-Explainer,0.18807,0.88,0.0046875
+satellite image,network,"T-Explainer, no further values",0.16971,0.89,0.0046875
+satellite image,network,"T-Explainer, 16 further values",0.18748,0.86,0.0046875
+satellite image,network,"T-Explainer, taylor",0.646,0.41,0.16094
+satellite image,network,"SHAP, 100 rows",0.11268,0.81,0
+satellite image,network,"SHAP, equal cost",0.30317,0.67,0.0054687
+satellite image,network,LIME,0.64878,0.44,0.042969
+segment,network,T-Explainer,0.13513,0.89,0.0019881
+segment,network,"T-Explainer, no further values",0.13945,0.92,0.0019881
+segment,network,"T-Explainer, 16 further values",0.145,0.89,0.0019881
+segment,network,"T-Explainer, taylor",0.56499,0.68,0.23062
+segment,network,"SHAP, 100 rows",0.14214,0.8,0
+segment,network,"SHAP, equal cost",0.25707,0.74,0.015905
+segment,network,LIME,0.50759,0.66,0.045726
+sonar,network,T-Explainer,0.10454,0.90476,0
+sonar,network,"T-Explainer, no further values",0.11142,0.92857,0
+sonar,network,"T-Explainer, 16 further values",0.10671,0.90476,0
+sonar,network,"T-Explainer, taylor",0.39962,0.80952,0.0062112
+sonar,network,"SHAP, 100 rows",0.082408,0.97619,0
+sonar,network,"SHAP, equal cost",0.22533,0.78571,0
+sonar,network,LIME,0.50107,0.45238,0.007764
+spambase,network,T-Explainer,0.16111,0.91,0.0014749
+spambase,network,"T-Explainer, no further values",0.16376,0.91,0.0014749
+spambase,network,"T-Explainer, 16 further values",0.15036,0.92,0.0014749
+spambase,network,"T-Explainer, taylor",0.51866,0.61,0.019174
+spambase,network,"SHAP, 100 rows",0.29039,0.85,0
+spambase,network,"SHAP, equal cost",0.49639,0.78,0.022124
+spambase,network,LIME,0.98104,0.38,0.035398
+steel plates,network,T-Explainer,0.042447,1,0
+steel plates,network,"T-Explainer, no further values",0.046049,1,0
+steel plates,network,"T-Explainer, 16 further values",0.043117,1,0
+steel plates,network,"T-Explainer, taylor",0.21554,1,0
+steel plates,network,"SHAP, 100 rows",0.06664,1,0
+steel plates,network,"SHAP, equal cost",0.19312,1,0
+steel plates,network,LIME,0.17051,1,0
+vehicle,network,T-Explainer,0.17104,0.86,0
+vehicle,network,"T-Explainer, no further values",0.19498,0.79,0.0027211
+vehicle,network,"T-Explainer, 16 further values",0.17145,0.88,0
+vehicle,network,"T-Explainer, taylor",0.68907,0.64,0.14014
+vehicle,network,"SHAP, 100 rows",0.1246,0.85,0
+vehicle,network,"SHAP, equal cost",0.39291,0.67,0.017687
+vehicle,network,LIME,0.51318,0.52,0.02449
+abalone,network,T-Explainer,0.093944,0.87,0
+abalone,network,"T-Explainer, no further values",0.12134,0.89,0
+abalone,network,"T-Explainer, 16 further values",0.095305,0.89,0
+abalone,network,"T-Explainer, taylor",0.27192,0.72,0.0081301
+abalone,network,"SHAP, 100 rows",0.075803,0.97,0
+abalone,network,"SHAP, equal cost",0.18885,0.79,0.0081301
+abalone,network,LIME,0.35753,0.65,0.0081301
+airfoil,network,T-Explainer,0.10745,0.91,0
+airfoil,network,"T-Explainer, no further values",0.16355,0.89,0.0032051
+airfoil,network,"T-Explainer, 16 further values",0.10511,0.92,0
+airfoil,network,"T-Explainer, taylor",1.0127,0.52,0.20833
+airfoil,network,"SHAP, 100 rows",0.1553,0.9,0
+airfoil,network,"SHAP, equal cost",0.38071,0.72,0.041667
+airfoil,network,LIME,0.49521,0.61,0.057692
+bike sharing,network,T-Explainer,0.058076,0.98,0
+bike sharing,network,"T-Explainer, no further values",0.11078,0.97,0
+bike sharing,network,"T-Explainer, 16 further values",0.055623,0.98,0
+bike sharing,network,"T-Explainer, taylor",1.0165,0.6,0.15414
+bike sharing,network,"SHAP, 100 rows",0.024187,1,0
+bike sharing,network,"SHAP, equal cost",0.27002,0.85,0.030075
+bike sharing,network,LIME,0.39399,0.72,0.10902
+california housing,network,T-Explainer,0.063646,0.98,0
+california housing,network,"T-Explainer, no further values",0.085951,0.95,0
+california housing,network,"T-Explainer, 16 further values",0.064116,0.98,0
+california housing,network,"T-Explainer, taylor",0.34482,0.77,0.013477
+california housing,network,"SHAP, 100 rows",0.050468,0.95,0
+california housing,network,"SHAP, equal cost",0.13908,0.85,0
+california housing,network,LIME,0.30535,0.66,0.016173
+concrete,network,T-Explainer,0.069774,0.95,0
+concrete,network,"T-Explainer, no further values",0.081546,0.95,0
+concrete,network,"T-Explainer, 16 further values",0.071373,0.97,0
+concrete,network,"T-Explainer, taylor",0.59846,0.47,0.039788
+concrete,network,"SHAP, 100 rows",0.04986,0.96,0
+concrete,network,"SHAP, equal cost",0.11499,0.9,0
+concrete,network,LIME,0.36613,0.72,0.029178
+cpu activity,network,T-Explainer,0.097786,0.92,0
+cpu activity,network,"T-Explainer, no further values",0.099269,0.92,0
+cpu activity,network,"T-Explainer, 16 further values",0.075389,0.97,0
+cpu activity,network,"T-Explainer, taylor",0.61593,0.55,0.20366
+cpu activity,network,"SHAP, 100 rows",0.15548,0.92,0
+cpu activity,network,"SHAP, equal cost",0.4016,0.73,0.002611
+cpu activity,network,LIME,0.8352,0.67,0.086162
+energy efficiency,network,T-Explainer,0.042994,0.98,0
+energy efficiency,network,"T-Explainer, no further values",0.057382,0.98,0
+energy efficiency,network,"T-Explainer, 16 further values",0.043625,0.98,0
+energy efficiency,network,"T-Explainer, taylor",0.2742,0.95,0
+energy efficiency,network,"SHAP, 100 rows",0.093885,0.98,0
+energy efficiency,network,"SHAP, equal cost",0.36606,0.96,0.0088496
+energy efficiency,network,LIME,0.32733,0.98,0.082596
+kin8nm,network,T-Explainer,0.15687,0.91,0
+kin8nm,network,"T-Explainer, no further values",0.17688,0.9,0.004902
+kin8nm,network,"T-Explainer, 16 further values",0.15219,0.91,0
+kin8nm,network,"T-Explainer, taylor",1.0249,0.47,0.1152
+kin8nm,network,"SHAP, 100 rows",0.079696,0.99,0
+kin8nm,network,"SHAP, equal cost",0.53467,0.7,0.068627
+kin8nm,network,LIME,0.53715,0.72,0.095588
+superconductivity,network,T-Explainer,0.34479,0.86,0.0012315
+superconductivity,network,"T-Explainer, no further values",0.30742,0.83,0.0012315
+superconductivity,network,"T-Explainer, 16 further values",0.35439,0.87,0.0012315
+superconductivity,network,"T-Explainer, taylor",0.95112,0.61,0.11576
+superconductivity,network,"SHAP, 100 rows",0.23924,0.74,0.0012315
+superconductivity,network,"SHAP, equal cost",0.35579,0.66,0.0067734
+superconductivity,network,LIME,0.64828,0.4,0.017857
+wine quality,network,T-Explainer,0.23332,0.81,0.0067454
+wine quality,network,"T-Explainer, no further values",0.2722,0.79,0.0016863
+wine quality,network,"T-Explainer, 16 further values",0.23117,0.8,0.0033727
+wine quality,network,"T-Explainer, taylor",0.8648,0.5,0.14671
+wine quality,network,"SHAP, 100 rows",0.17924,0.82,0
+wine quality,network,"SHAP, equal cost",0.33763,0.6,0.013491
+wine quality,network,LIME,0.53053,0.53,0.03204
+"friedman, uniform",network,T-Explainer,0.034319,1,0
+"friedman, uniform",network,"T-Explainer, no further values",0.061255,0.93,0
+"friedman, uniform",network,"T-Explainer, 16 further values",0.034483,1,0
+"friedman, uniform",network,"T-Explainer, taylor",0.64142,0.6,0.16839
+"friedman, uniform",network,"SHAP, 100 rows",0.075531,0.93,0
+"friedman, uniform",network,"SHAP, equal cost",0.31703,0.74,0.007772
+"friedman, uniform",network,LIME,0.36049,0.71,0.031088
+"friedman, normal",network,T-Explainer,0.029369,0.96,0
+"friedman, normal",network,"T-Explainer, no further values",0.04231,0.95,0
+"friedman, normal",network,"T-Explainer, 16 further values",0.026678,0.98,0
+"friedman, normal",network,"T-Explainer, taylor",0.5409,0.48,0.15323
+"friedman, normal",network,"SHAP, 100 rows",0.083611,0.91,0
+"friedman, normal",network,"SHAP, equal cost",0.32622,0.77,0.010753
+"friedman, normal",network,LIME,0.41535,0.71,0.040323
+"friedman, lognormal",network,T-Explainer,0.049449,0.98,0
+"friedman, lognormal",network,"T-Explainer, no further values",0.06367,0.99,0
+"friedman, lognormal",network,"T-Explainer, 16 further values",0.042958,1,0
+"friedman, lognormal",network,"T-Explainer, taylor",0.9025,0.42,0.2376
+"friedman, lognormal",network,"SHAP, 100 rows",0.10181,0.87,0
+"friedman, lognormal",network,"SHAP, equal cost",0.31897,0.75,0.010444
+"friedman, lognormal",network,LIME,0.41168,0.64,0.033943
+"wave, uniform",network,T-Explainer,0.052445,0.99,0
+"wave, uniform",network,"T-Explainer, no further values",0.082223,0.97,0
+"wave, uniform",network,"T-Explainer, 16 further values",0.050648,0.99,0
+"wave, uniform",network,"T-Explainer, taylor",1.2421,0.61,0.25253
+"wave, uniform",network,"SHAP, 100 rows",0.056751,0.97,0
+"wave, uniform",network,"SHAP, equal cost",0.33355,0.86,0.030303
+"wave, uniform",network,LIME,0.36838,0.77,0.035354
+"wave, normal",network,T-Explainer,0.027145,0.98,0
+"wave, normal",network,"T-Explainer, no further values",0.052101,0.98,0.0054054
+"wave, normal",network,"T-Explainer, 16 further values",0.024042,0.98,0
+"wave, normal",network,"T-Explainer, taylor",0.83569,0.57,0.29189
+"wave, normal",network,"SHAP, 100 rows",0.052718,0.98,0
+"wave, normal",network,"SHAP, equal cost",0.25524,0.85,0.048649
+"wave, normal",network,LIME,0.34402,0.81,0.021622
+"wave, lognormal",network,T-Explainer,0.042072,0.98,0
+"wave, lognormal",network,"T-Explainer, no further values",0.056582,0.97,0
+"wave, lognormal",network,"T-Explainer, 16 further values",0.033012,0.98,0
+"wave, lognormal",network,"T-Explainer, taylor",1.0062,0.51,0.29101
+"wave, lognormal",network,"SHAP, 100 rows",0.079383,0.94,0
+"wave, lognormal",network,"SHAP, equal cost",0.22273,0.88,0.021164
+"wave, lognormal",network,LIME,0.44544,0.68,0.026455
+"sine, uniform",network,T-Explainer,0.016865,1,0
+"sine, uniform",network,"T-Explainer, no further values",0.022065,1,0
+"sine, uniform",network,"T-Explainer, 16 further values",0.016338,0.99,0
+"sine, uniform",network,"T-Explainer, taylor",0.31191,0.73,0.028226
+"sine, uniform",network,"SHAP, 100 rows",0.081753,0.95,0
+"sine, uniform",network,"SHAP, equal cost",0.46275,0.68,0.020161
+"sine, uniform",network,LIME,0.30296,0.74,0
+"sine, normal",network,T-Explainer,0.0159,0.98,0
+"sine, normal",network,"T-Explainer, no further values",0.021884,0.98,0
+"sine, normal",network,"T-Explainer, 16 further values",0.014672,0.99,0
+"sine, normal",network,"T-Explainer, taylor",0.39747,0.75,0.058091
+"sine, normal",network,"SHAP, 100 rows",0.086865,0.88,0
+"sine, normal",network,"SHAP, equal cost",0.45305,0.65,0.020747
+"sine, normal",network,LIME,0.34406,0.72,0
+"sine, lognormal",network,T-Explainer,0.025515,0.98,0
+"sine, lognormal",network,"T-Explainer, no further values",0.033151,0.98,0
+"sine, lognormal",network,"T-Explainer, 16 further values",0.024755,0.98,0
+"sine, lognormal",network,"T-Explainer, taylor",0.80363,0.65,0.090909
+"sine, lognormal",network,"SHAP, 100 rows",0.071371,0.95,0
+"sine, lognormal",network,"SHAP, equal cost",0.46914,0.62,0.049587
+"sine, lognormal",network,LIME,0.34657,0.78,0
+"bump, uniform",network,T-Explainer,0.032922,0.98,0
+"bump, uniform",network,"T-Explainer, no further values",0.099845,0.96,0
+"bump, uniform",network,"T-Explainer, 16 further values",0.031447,0.98,0
+"bump, uniform",network,"T-Explainer, taylor",1.4062,0.6,0.34914
+"bump, uniform",network,"SHAP, 100 rows",0.12831,0.91,0
+"bump, uniform",network,"SHAP, equal cost",0.25018,0.83,0.012931
+"bump, uniform",network,LIME,0.51435,0.5,0.0043103
+"bump, normal",network,T-Explainer,0.036558,0.99,0
+"bump, normal",network,"T-Explainer, no further values",0.0709,0.99,0
+"bump, normal",network,"T-Explainer, 16 further values",0.03088,1,0
+"bump, normal",network,"T-Explainer, taylor",0.92988,0.54,0.32143
+"bump, normal",network,"SHAP, 100 rows",0.12876,0.86,0
+"bump, normal",network,"SHAP, equal cost",0.24907,0.87,0.0044643
+"bump, normal",network,LIME,0.52462,0.49,0.0044643
+"bump, lognormal",network,T-Explainer,0.062237,0.94,0
+"bump, lognormal",network,"T-Explainer, no further values",0.12764,0.92,0
+"bump, lognormal",network,"T-Explainer, 16 further values",0.052122,0.94,0
+"bump, lognormal",network,"T-Explainer, taylor",0.81895,0.63,0.35021
+"bump, lognormal",network,"SHAP, 100 rows",0.13164,0.9,0
+"bump, lognormal",network,"SHAP, equal cost",0.35468,0.82,0.016878
+"bump, lognormal",network,LIME,0.50365,0.44,0.0084388
+4-FT,boosted trees,T-Explainer,0.050614,0.94,0
+4-FT,boosted trees,"T-Explainer, no further values",0.084195,0.9,0
+4-FT,boosted trees,"T-Explainer, 16 further values",0.045108,0.96,0
+4-FT,boosted trees,"T-Explainer, taylor",0.57757,0.82,0.027933
+4-FT,boosted trees,"SHAP, 100 rows",0.083796,0.78,0
+4-FT,boosted trees,"SHAP, equal cost",0.16563,0.92,0
+4-FT,boosted trees,LIME,0.34152,0.79,0.055866
+clusters,boosted trees,T-Explainer,0.10899,0.91,0
+clusters,boosted trees,"T-Explainer, no further values",0.15834,0.85,0
+clusters,boosted trees,"T-Explainer, 16 further values",0.091445,0.89,0
+clusters,boosted trees,"T-Explainer, taylor",0.70413,0.45,0.13705
+clusters,boosted trees,"SHAP, 100 rows",0.12982,0.84,0
+clusters,boosted trees,"SHAP, equal cost",0.299,0.86,0.010542
+clusters,boosted trees,LIME,0.57674,0.43,0.039157
+breast cancer,boosted trees,T-Explainer,0.085583,0.96,0
+breast cancer,boosted trees,"T-Explainer, no further values",0.13079,0.91,0
+breast cancer,boosted trees,"T-Explainer, 16 further values",0.08031,0.95,0
+breast cancer,boosted trees,"T-Explainer, taylor",0.62221,0.24,0.073864
+breast cancer,boosted trees,"SHAP, 100 rows",0.14606,0.96,0
+breast cancer,boosted trees,"SHAP, equal cost",0.39492,0.76,0.014205
+breast cancer,boosted trees,LIME,0.39415,0.73,0.075284
+diabetes,boosted trees,T-Explainer,0.097823,0.92135,0
+diabetes,boosted trees,"T-Explainer, no further values",0.15085,0.89888,0
+diabetes,boosted trees,"T-Explainer, 16 further values",0.08215,0.94382,0
+diabetes,boosted trees,"T-Explainer, taylor",0.68988,0.51685,0.1405
+diabetes,boosted trees,"SHAP, 100 rows",0.13286,0.89888,0.0027548
+diabetes,boosted trees,"SHAP, equal cost",0.23445,0.80899,0.011019
+diabetes,boosted trees,LIME,0.53657,0.65169,0.07438
+20-FT,boosted trees,T-Explainer,0.11637,0.94,0
+20-FT,boosted trees,"T-Explainer, no further values",0.16867,0.89,0
+20-FT,boosted trees,"T-Explainer, 16 further values",0.091756,0.96,0
+20-FT,boosted trees,"T-Explainer, taylor",0.63173,0.63,0.10976
+20-FT,boosted trees,"SHAP, 100 rows",0.11902,0.94,0.004065
+20-FT,boosted trees,"SHAP, equal cost",0.48386,0.82,0.067073
+20-FT,boosted trees,LIME,0.66653,0.61,0.081301
+16-FT,boosted trees,T-Explainer,0.090704,0.98,0
+16-FT,boosted trees,"T-Explainer, no further values",0.13239,0.94,0.0022936
+16-FT,boosted trees,"T-Explainer, 16 further values",0.072503,0.96,0
+16-FT,boosted trees,"T-Explainer, taylor",0.56157,0.69,0.11468
+16-FT,boosted trees,"SHAP, 100 rows",0.16065,0.89,0.0022936
+16-FT,boosted trees,"SHAP, equal cost",0.34109,0.73,0.055046
+16-FT,boosted trees,LIME,0.64672,0.55,0.082569
+banknote,boosted trees,T-Explainer,0.044201,0.98,0
+banknote,boosted trees,"T-Explainer, no further values",0.086837,0.95,0
+banknote,boosted trees,"T-Explainer, 16 further values",0.039346,0.97,0
+banknote,boosted trees,"T-Explainer, taylor",0.45832,0.81,0.040816
+banknote,boosted trees,"SHAP, 100 rows",0.067847,0.98,0
+banknote,boosted trees,"SHAP, equal cost",0.25492,0.87,0
+banknote,boosted trees,LIME,0.30944,0.79,0.016327
+german credit,boosted trees,T-Explainer,0.15393,0.91,0.0052493
+german credit,boosted trees,"T-Explainer, no further values",0.22998,0.82,0.020997
+german credit,boosted trees,"T-Explainer, 16 further values",0.1501,0.9,0
+german credit,boosted trees,"T-Explainer, taylor",0.91707,0.43,0.19685
+german credit,boosted trees,"SHAP, 100 rows",0.10494,0.98,0
+german credit,boosted trees,"SHAP, equal cost",0.56717,0.76,0.062992
+german credit,boosted trees,LIME,0.8467,0.43,0.13386
+higgs,boosted trees,T-Explainer,0.147,0.91,0.0029499
+higgs,boosted trees,"T-Explainer, no further values",0.21535,0.86,0.0073746
+higgs,boosted trees,"T-Explainer, 16 further values",0.13414,0.9,0.0029499
+higgs,boosted trees,"T-Explainer, taylor",0.87794,0.47,0.20501
+higgs,boosted trees,"SHAP, 100 rows",0.091955,0.9,0
+higgs,boosted trees,"SHAP, equal cost",0.33487,0.82,0.0044248
+higgs,boosted trees,LIME,0.59131,0.55,0.075221
+biodegradation,boosted trees,T-Explainer,0.1035,0.87,0
+biodegradation,boosted trees,"T-Explainer, no further values",0.16378,0.83,0.0047348
+biodegradation,boosted trees,"T-Explainer, 16 further values",0.092944,0.86,0
+biodegradation,boosted trees,"T-Explainer, taylor",0.73816,0.43,0.14299
+biodegradation,boosted trees,"SHAP, 100 rows",0.14999,0.81,0
+biodegradation,boosted trees,"SHAP, equal cost",0.38303,0.57,0.014205
+biodegradation,boosted trees,LIME,0.52848,0.27,0.044508
+blood donors,boosted trees,T-Explainer,0.061016,0.98,0
+blood donors,boosted trees,"T-Explainer, no further values",0.13332,0.92,0
+blood donors,boosted trees,"T-Explainer, 16 further values",0.063069,0.98,0
+blood donors,boosted trees,"T-Explainer, taylor",0.86884,0.55,0.27451
+blood donors,boosted trees,"SHAP, 100 rows",0.1475,0.95,0
+blood donors,boosted trees,"SHAP, equal cost",0.42644,0.69,0.011765
+blood donors,boosted trees,LIME,0.43359,0.54,0.047059
+eeg,boosted trees,T-Explainer,0.12462,0.93,0
+eeg,boosted trees,"T-Explainer, no further values",0.17212,0.87,0
+eeg,boosted trees,"T-Explainer, 16 further values",0.11853,0.92,0
+eeg,boosted trees,"T-Explainer, taylor",0.80615,0.6,0.22613
+eeg,boosted trees,"SHAP, 100 rows",0.15502,0.91,0
+eeg,boosted trees,"SHAP, equal cost",0.25187,0.78,0.001675
+eeg,boosted trees,LIME,0.57674,0.4,0.067002
+electricity,boosted trees,T-Explainer,0.10817,0.93,0
+electricity,boosted trees,"T-Explainer, no further values",0.17574,0.89,0
+electricity,boosted trees,"T-Explainer, 16 further values",0.10913,0.94,0
+electricity,boosted trees,"T-Explainer, taylor",0.70737,0.68,0.26756
+electricity,boosted trees,"SHAP, 100 rows",0.064821,0.97,0
+electricity,boosted trees,"SHAP, equal cost",0.17154,0.91,0.0033445
+electricity,boosted trees,LIME,0.49536,0.77,0.083612
+ionosphere,boosted trees,T-Explainer,0.078735,0.95775,0.0019881
+ionosphere,boosted trees,"T-Explainer, no further values",0.12643,0.90141,0
+ionosphere,boosted trees,"T-Explainer, 16 further values",0.061188,0.95775,0
+ionosphere,boosted trees,"T-Explainer, taylor",0.70619,0.38028,0.15308
+ionosphere,boosted trees,"SHAP, 100 rows",0.077645,0.8169,0
+ionosphere,boosted trees,"SHAP, equal cost",0.22811,0.6338,0.0019881
+ionosphere,boosted trees,LIME,0.47333,0.71831,0.031809
+magic telescope,boosted trees,T-Explainer,0.13,0.93,0.0025253
+magic telescope,boosted trees,"T-Explainer, no further values",0.19534,0.92,0.0025253
+magic telescope,boosted trees,"T-Explainer, 16 further values",0.12645,0.95,0.0025253
+magic telescope,boosted trees,"T-Explainer, taylor",0.78703,0.67,0.2197
+magic telescope,boosted trees,"SHAP, 100 rows",0.078241,0.94,0
+magic telescope,boosted trees,"SHAP, equal cost",0.22807,0.84,0.0025253
+magic telescope,boosted trees,LIME,0.55958,0.71,0.035354
+phoneme,boosted trees,T-Explainer,0.12487,0.89,0
+phoneme,boosted trees,"T-Explainer, no further values",0.1995,0.83,0.0027855
+phoneme,boosted trees,"T-Explainer, 16 further values",0.11227,0.91,0
+phoneme,boosted trees,"T-Explainer, taylor",0.95569,0.38,0.32591
+phoneme,boosted trees,"SHAP, 100 rows",0.063116,0.92,0
+phoneme,boosted trees,"SHAP, equal cost",0.26299,0.64,0.0083565
+phoneme,boosted trees,LIME,0.58522,0.48,0.15599
+pima diabetes,boosted trees,T-Explainer,0.076643,0.94,0
+pima diabetes,boosted trees,"T-Explainer, no further values",0.1449,0.87,0
+pima diabetes,boosted trees,"T-Explainer, 16 further values",0.065656,0.94,0
+pima diabetes,boosted trees,"T-Explainer, taylor",0.72449,0.6,0.21765
+pima diabetes,boosted trees,"SHAP, 100 rows",0.15709,0.84,0.0029412
+pima diabetes,boosted trees,"SHAP, equal cost",0.2542,0.78,0.029412
+pima diabetes,boosted trees,LIME,0.4993,0.68,0.088235
+sonar,boosted trees,T-Explainer,0.078839,0.95238,0
+sonar,boosted trees,"T-Explainer, no further values",0.15686,0.92857,0
+sonar,boosted trees,"T-Explainer, 16 further values",0.069371,0.92857,0
+sonar,boosted trees,"T-Explainer, taylor",0.64013,0.57143,0.10029
+sonar,boosted trees,"SHAP, 100 rows",0.062045,0.97619,0
+sonar,boosted trees,"SHAP, equal cost",0.18793,0.88095,0
+sonar,boosted trees,LIME,0.5515,0.52381,0.045845
+spambase,boosted trees,T-Explainer,0.070909,0.94,0
+spambase,boosted trees,"T-Explainer, no further values",0.095526,0.93,0
+spambase,boosted trees,"T-Explainer, 16 further values",0.064733,0.95,0
+spambase,boosted trees,"T-Explainer, taylor",0.911,0.28,0.078031
+spambase,boosted trees,"SHAP, 100 rows",0.12244,0.93,0
+spambase,boosted trees,"SHAP, equal cost",0.18683,0.92,0
+spambase,boosted trees,LIME,0.38859,0.61,0.018007
+steel plates,boosted trees,T-Explainer,0.025827,1,0
+steel plates,boosted trees,"T-Explainer, no further values",0.040004,1,0
+steel plates,boosted trees,"T-Explainer, 16 further values",0.023954,1,0
+steel plates,boosted trees,"T-Explainer, taylor",0.37211,1,0
+steel plates,boosted trees,"SHAP, 100 rows",0.058893,1,0
+steel plates,boosted trees,"SHAP, equal cost",0.17492,1,0
+steel plates,boosted trees,LIME,0.25361,1,0
+abalone,boosted trees,T-Explainer,0.11119,0.91,0
+abalone,boosted trees,"T-Explainer, no further values",0.13758,0.92,0
+abalone,boosted trees,"T-Explainer, 16 further values",0.10184,0.92,0
+abalone,boosted trees,"T-Explainer, taylor",0.66973,0.58,0.12312
+abalone,boosted trees,"SHAP, 100 rows",0.086641,0.92,0
+abalone,boosted trees,"SHAP, equal cost",0.1824,0.83,0
+abalone,boosted trees,LIME,0.50538,0.61,0.060302
+airfoil,boosted trees,T-Explainer,0.04794,0.96,0
+airfoil,boosted trees,"T-Explainer, no further values",0.18104,0.86,0.0068027
+airfoil,boosted trees,"T-Explainer, 16 further values",0.040414,0.97,0
+airfoil,boosted trees,"T-Explainer, taylor",0.96576,0.53,0.19388
+airfoil,boosted trees,"SHAP, 100 rows",0.12097,0.91,0.0034014
+airfoil,boosted trees,"SHAP, equal cost",0.37354,0.74,0.030612
+airfoil,boosted trees,LIME,0.58209,0.59,0.12245
+bike sharing,boosted trees,T-Explainer,0.079249,0.95,0
+bike sharing,boosted trees,"T-Explainer, no further values",0.1229,0.97,0
+bike sharing,boosted trees,"T-Explainer, 16 further values",0.057144,0.98,0
+bike sharing,boosted trees,"T-Explainer, taylor",0.81392,0.69,0.25475
+bike sharing,boosted trees,"SHAP, 100 rows",0.030916,0.97,0
+bike sharing,boosted trees,"SHAP, equal cost",0.31972,0.87,0.015209
+bike sharing,boosted trees,LIME,0.61784,0.71,0.098859
+california housing,boosted trees,T-Explainer,0.077491,0.98,0
+california housing,boosted trees,"T-Explainer, no further values",0.11941,0.95,0
+california housing,boosted trees,"T-Explainer, 16 further values",0.069003,0.98,0
+california housing,boosted trees,"T-Explainer, taylor",0.57042,0.64,0.035422
+california housing,boosted trees,"SHAP, 100 rows",0.059162,0.95,0
+california housing,boosted trees,"SHAP, equal cost",0.17534,0.92,0
+california housing,boosted trees,LIME,0.41306,0.59,0.016349
+concrete,boosted trees,T-Explainer,0.056676,0.94,0
+concrete,boosted trees,"T-Explainer, no further values",0.10211,0.88,0
+concrete,boosted trees,"T-Explainer, 16 further values",0.049831,0.95,0
+concrete,boosted trees,"T-Explainer, taylor",0.80018,0.5,0.092896
+concrete,boosted trees,"SHAP, 100 rows",0.077882,0.94,0
+concrete,boosted trees,"SHAP, equal cost",0.10373,0.94,0
+concrete,boosted trees,LIME,0.40406,0.82,0.071038
+cpu activity,boosted trees,T-Explainer,0.085892,0.94,0
+cpu activity,boosted trees,"T-Explainer, no further values",0.109,0.93,0
+cpu activity,boosted trees,"T-Explainer, 16 further values",0.077246,0.97,0
+cpu activity,boosted trees,"T-Explainer, taylor",0.60407,0.37,0.1037
+cpu activity,boosted trees,"SHAP, 100 rows",0.11845,0.87,0
+cpu activity,boosted trees,"SHAP, equal cost",0.39631,0.73,0
+cpu activity,boosted trees,LIME,1.8055,0.63,0.1284
+energy efficiency,boosted trees,T-Explainer,0.01121,0.98,0
+energy efficiency,boosted trees,"T-Explainer, no further values",0.030817,0.99,0
+energy efficiency,boosted trees,"T-Explainer, 16 further values",0.010558,0.99,0
+energy efficiency,boosted trees,"T-Explainer, taylor",0.81869,0.79,0.16429
+energy efficiency,boosted trees,"SHAP, 100 rows",0.13562,0.97,0
+energy efficiency,boosted trees,"SHAP, equal cost",0.34191,0.95,0
+energy efficiency,boosted trees,LIME,0.48803,0.95,0
+kin8nm,boosted trees,T-Explainer,0.10126,0.94,0
+kin8nm,boosted trees,"T-Explainer, no further values",0.14406,0.94,0
+kin8nm,boosted trees,"T-Explainer, 16 further values",0.093501,0.93,0
+kin8nm,boosted trees,"T-Explainer, taylor",0.69562,0.65,0.087855
+kin8nm,boosted trees,"SHAP, 100 rows",0.066507,0.98,0
+kin8nm,boosted trees,"SHAP, equal cost",0.34073,0.69,0.0077519
+kin8nm,boosted trees,LIME,0.46329,0.79,0.059432
+superconductivity,boosted trees,T-Explainer,0.20394,1,0
+superconductivity,boosted trees,"T-Explainer, no further values",0.29476,0.98,0
+superconductivity,boosted trees,"T-Explainer, 16 further values",0.19321,1,0
+superconductivity,boosted trees,"T-Explainer, taylor",1.0391,0.82,0.17128
+superconductivity,boosted trees,"SHAP, 100 rows",0.11054,1,0
+superconductivity,boosted trees,"SHAP, equal cost",0.32494,0.99,0
+superconductivity,boosted trees,LIME,0.95155,0,0.19395
+wine quality,boosted trees,T-Explainer,0.10822,0.98,0
+wine quality,boosted trees,"T-Explainer, no further values",0.15891,0.96,0
+wine quality,boosted trees,"T-Explainer, 16 further values",0.091005,0.99,0
+wine quality,boosted trees,"T-Explainer, taylor",0.84295,0.64,0.17241
+wine quality,boosted trees,"SHAP, 100 rows",0.15901,0.9,0
+wine quality,boosted trees,"SHAP, equal cost",0.1922,0.89,0
+wine quality,boosted trees,LIME,0.57026,0.68,0.043678
+"friedman, uniform",boosted trees,T-Explainer,0.039174,0.97,0
+"friedman, uniform",boosted trees,"T-Explainer, no further values",0.068789,0.94,0
+"friedman, uniform",boosted trees,"T-Explainer, 16 further values",0.037921,0.96,0
+"friedman, uniform",boosted trees,"T-Explainer, taylor",0.59186,0.6,0.16753
+"friedman, uniform",boosted trees,"SHAP, 100 rows",0.074759,0.93,0
+"friedman, uniform",boosted trees,"SHAP, equal cost",0.3154,0.77,0.010309
+"friedman, uniform",boosted trees,LIME,0.33159,0.69,0.051546
+"friedman, normal",boosted trees,T-Explainer,0.042439,0.97,0
+"friedman, normal",boosted trees,"T-Explainer, no further values",0.073111,0.91,0
+"friedman, normal",boosted trees,"T-Explainer, 16 further values",0.039907,0.95,0
+"friedman, normal",boosted trees,"T-Explainer, taylor",0.53188,0.58,0.14433
+"friedman, normal",boosted trees,"SHAP, 100 rows",0.074759,0.93,0
+"friedman, normal",boosted trees,"SHAP, equal cost",0.3154,0.77,0.010309
+"friedman, normal",boosted trees,LIME,0.327,0.69,0.054124
+"friedman, lognormal",boosted trees,T-Explainer,0.054664,0.94,0
+"friedman, lognormal",boosted trees,"T-Explainer, no further values",0.086731,0.94,0
+"friedman, lognormal",boosted trees,"T-Explainer, 16 further values",0.046591,0.96,0
+"friedman, lognormal",boosted trees,"T-Explainer, taylor",0.8705,0.45,0.26031
+"friedman, lognormal",boosted trees,"SHAP, 100 rows",0.074759,0.93,0
+"friedman, lognormal",boosted trees,"SHAP, equal cost",0.36388,0.75,0.018041
+"friedman, lognormal",boosted trees,LIME,0.34581,0.71,0.051546
+"wave, uniform",boosted trees,T-Explainer,0.088848,0.93,0.0046512
+"wave, uniform",boosted trees,"T-Explainer, no further values",0.1242,0.92,0.013953
+"wave, uniform",boosted trees,"T-Explainer, 16 further values",0.076269,0.94,0
+"wave, uniform",boosted trees,"T-Explainer, taylor",1.1507,0.63,0.31628
+"wave, uniform",boosted trees,"SHAP, 100 rows",0.069536,0.98,0
+"wave, uniform",boosted trees,"SHAP, equal cost",0.26296,0.88,0.023256
+"wave, uniform",boosted trees,LIME,0.33805,0.81,0.093023
+"wave, normal",boosted trees,T-Explainer,0.090251,0.96,0
+"wave, normal",boosted trees,"T-Explainer, no further values",0.12495,0.95,0
+"wave, normal",boosted trees,"T-Explainer, 16 further values",0.065196,0.95,0
+"wave, normal",boosted trees,"T-Explainer, taylor",0.80373,0.57,0.29767
+"wave, normal",boosted trees,"SHAP, 100 rows",0.069536,0.98,0
+"wave, normal",boosted trees,"SHAP, equal cost",0.26296,0.88,0.023256
+"wave, normal",boosted trees,LIME,0.33108,0.81,0.088372
+"wave, lognormal",boosted trees,T-Explainer,0.10247,0.93,0
+"wave, lognormal",boosted trees,"T-Explainer, no further values",0.157,0.91,0.013953
+"wave, lognormal",boosted trees,"T-Explainer, 16 further values",0.077873,0.93,0
+"wave, lognormal",boosted trees,"T-Explainer, taylor",0.77558,0.58,0.29302
+"wave, lognormal",boosted trees,"SHAP, 100 rows",0.069536,0.98,0
+"wave, lognormal",boosted trees,"SHAP, equal cost",0.20873,0.91,0.023256
+"wave, lognormal",boosted trees,LIME,0.35871,0.81,0.088372
+"sine, uniform",boosted trees,T-Explainer,0.031046,0.99,0
+"sine, uniform",boosted trees,"T-Explainer, no further values",0.04628,0.98,0
+"sine, uniform",boosted trees,"T-Explainer, 16 further values",0.026715,0.99,0
+"sine, uniform",boosted trees,"T-Explainer, taylor",0.35282,0.74,0.06746
+"sine, uniform",boosted trees,"SHAP, 100 rows",0.084415,0.95,0
+"sine, uniform",boosted trees,"SHAP, equal cost",0.44936,0.66,0.055556
+"sine, uniform",boosted trees,LIME,0.30245,0.75,0.0079365
+"sine, normal",boosted trees,T-Explainer,0.031474,0.98,0
+"sine, normal",boosted trees,"T-Explainer, no further values",0.049247,0.98,0
+"sine, normal",boosted trees,"T-Explainer, 16 further values",0.026187,0.99,0
+"sine, normal",boosted trees,"T-Explainer, taylor",0.45817,0.73,0.039683
+"sine, normal",boosted trees,"SHAP, 100 rows",0.084415,0.95,0
+"sine, normal",boosted trees,"SHAP, equal cost",0.44936,0.66,0.055556
+"sine, normal",boosted trees,LIME,0.31192,0.74,0.0079365
+"sine, lognormal",boosted trees,T-Explainer,0.037278,0.99,0
+"sine, lognormal",boosted trees,"T-Explainer, no further values",0.058592,0.99,0
+"sine, lognormal",boosted trees,"T-Explainer, 16 further values",0.032999,0.99,0
+"sine, lognormal",boosted trees,"T-Explainer, taylor",0.67023,0.55,0.12698
+"sine, lognormal",boosted trees,"SHAP, 100 rows",0.084415,0.95,0
+"sine, lognormal",boosted trees,"SHAP, equal cost",0.42233,0.67,0.043651
+"sine, lognormal",boosted trees,LIME,0.31923,0.74,0.0079365
+"bump, uniform",boosted trees,T-Explainer,0.035518,0.98,0
+"bump, uniform",boosted trees,"T-Explainer, no further values",0.088241,0.95,0
+"bump, uniform",boosted trees,"T-Explainer, 16 further values",0.039263,0.97,0
+"bump, uniform",boosted trees,"T-Explainer, taylor",1.3177,0.57,0.33333
+"bump, uniform",boosted trees,"SHAP, 100 rows",0.12388,0.87,0
+"bump, uniform",boosted trees,"SHAP, equal cost",0.21649,0.83,0.0087719
+"bump, uniform",boosted trees,LIME,0.48747,0.52,0.004386
+"bump, normal",boosted trees,T-Explainer,0.04855,0.96,0
+"bump, normal",boosted trees,"T-Explainer, no further values",0.067307,0.92,0
+"bump, normal",boosted trees,"T-Explainer, 16 further values",0.038531,0.97,0
+"bump, normal",boosted trees,"T-Explainer, taylor",0.87474,0.58,0.33333
+"bump, normal",boosted trees,"SHAP, 100 rows",0.12388,0.87,0
+"bump, normal",boosted trees,"SHAP, equal cost",0.21649,0.83,0.0087719
+"bump, normal",boosted trees,LIME,0.50471,0.52,0.004386
+"bump, lognormal",boosted trees,T-Explainer,0.052799,0.97,0
+"bump, lognormal",boosted trees,"T-Explainer, no further values",0.11994,0.95,0.004386
+"bump, lognormal",boosted trees,"T-Explainer, 16 further values",0.043272,0.98,0
+"bump, lognormal",boosted trees,"T-Explainer, taylor",0.66493,0.56,0.35088
+"bump, lognormal",boosted trees,"SHAP, 100 rows",0.12388,0.87,0
+"bump, lognormal",boosted trees,"SHAP, equal cost",0.30685,0.82,0.013158
+"bump, lognormal",boosted trees,LIME,0.52036,0.43,0.004386
+4-FT,random forest,T-Explainer,0.029741,0.98,0.0061728
+4-FT,random forest,"T-Explainer, no further values",0.064399,0.99,0.0061728
+4-FT,random forest,"T-Explainer, 16 further values",0.030178,0.99,0
+4-FT,random forest,"T-Explainer, taylor",0.55161,0.88,0.17284
+4-FT,random forest,"SHAP, 100 rows",0.069736,0.74,0
+4-FT,random forest,"SHAP, equal cost",0.25975,0.91,0.012346
+4-FT,random forest,LIME,0.27373,0.84,0.10494
+clusters,random forest,T-Explainer,0.10886,0.92,0
+clusters,random forest,"T-Explainer, no further values",0.13163,0.87,0
+clusters,random forest,"T-Explainer, 16 further values",0.1008,0.93,0
+clusters,random forest,"T-Explainer, taylor",0.64745,0.61,0.10037
+clusters,random forest,"SHAP, 100 rows",0.11342,0.85,0.0018587
+clusters,random forest,"SHAP, equal cost",0.24101,0.88,0.0037175
+clusters,random forest,LIME,0.5062,0.53,0.024164
+breast cancer,random forest,T-Explainer,0.094001,0.78,0.0011507
+breast cancer,random forest,"T-Explainer, no further values",0.12336,0.8,0.0011507
+breast cancer,random forest,"T-Explainer, 16 further values",0.090102,0.82,0.0011507
+breast cancer,random forest,"T-Explainer, taylor",0.61517,0.58,0.048331
+breast cancer,random forest,"SHAP, 100 rows",0.18655,0.69,0.0011507
+breast cancer,random forest,"SHAP, equal cost",0.49822,0.51,0.020713
+breast cancer,random forest,LIME,0.34788,0.62,0.064442
+wine,random forest,T-Explainer,0.031139,1,0
+wine,random forest,"T-Explainer, no further values",0.098623,0.94444,0
+wine,random forest,"T-Explainer, 16 further values",0.023249,1,0
+wine,random forest,"T-Explainer, taylor",0.54119,0.88889,0.1195
+wine,random forest,"SHAP, 100 rows",0.030455,0.97222,0
+wine,random forest,"SHAP, equal cost",0.093977,0.97222,0
+wine,random forest,LIME,0.30046,0.75,0.050314
+digits,random forest,T-Explainer,0.089809,0.94,0
+digits,random forest,"T-Explainer, no further values",0.26836,0.84,0.00093197
+digits,random forest,"T-Explainer, 16 further values",0.08083,0.97,0
+digits,random forest,"T-Explainer, taylor",1.3169,0.55,0.064306
+digits,random forest,"SHAP, 100 rows",0.083313,0.9,0
+digits,random forest,"SHAP, equal cost",0.38642,0.54,0.0037279
+digits,random forest,LIME,0.65226,0.52,0.017707
+diabetes,random forest,T-Explainer,0.068835,0.97753,0
+diabetes,random forest,"T-Explainer, no further values",0.10278,0.94382,0
+diabetes,random forest,"T-Explainer, 16 further values",0.061843,0.97753,0
+diabetes,random forest,"T-Explainer, taylor",0.58035,0.62921,0.032
+diabetes,random forest,"SHAP, 100 rows",0.14256,0.91011,0
+diabetes,random forest,"SHAP, equal cost",0.24757,0.83146,0.008
+diabetes,random forest,LIME,0.43559,0.61798,0.052
+20-FT,random forest,T-Explainer,0.10657,0.96,0
+20-FT,random forest,"T-Explainer, no further values",0.13788,0.97,0
+20-FT,random forest,"T-Explainer, 16 further values",0.090161,0.97,0
+20-FT,random forest,"T-Explainer, taylor",0.64036,0.72,0.17073
+20-FT,random forest,"SHAP, 100 rows",0.11842,0.97,0
+20-FT,random forest,"SHAP, equal cost",0.51817,0.83,0.090244
+20-FT,random forest,LIME,0.60388,0.58,0.04878
+16-FT,random forest,T-Explainer,0.10683,0.98,0
+16-FT,random forest,"T-Explainer, no further values",0.12506,0.97,0
+16-FT,random forest,"T-Explainer, 16 further values",0.08474,0.99,0
+16-FT,random forest,"T-Explainer, taylor",0.61785,0.72,0.071217
+16-FT,random forest,"SHAP, 100 rows",0.17205,0.95,0
+16-FT,random forest,"SHAP, equal cost",0.39046,0.81,0.035608
+16-FT,random forest,LIME,0.60786,0.5,0.035608
+banknote,random forest,T-Explainer,0.056983,0.99,0
+banknote,random forest,"T-Explainer, no further values",0.11322,0.95,0
+banknote,random forest,"T-Explainer, 16 further values",0.05081,0.99,0
+banknote,random forest,"T-Explainer, taylor",0.52264,0.89,0.10309
+banknote,random forest,"SHAP, 100 rows",0.11252,0.95,0
+banknote,random forest,"SHAP, equal cost",0.31598,0.94,0
+banknote,random forest,LIME,0.39551,0.82,0.036082
+german credit,random forest,T-Explainer,0.15898,0.87,0
+german credit,random forest,"T-Explainer, no further values",0.18647,0.88,0
+german credit,random forest,"T-Explainer, 16 further values",0.15406,0.89,0
+german credit,random forest,"T-Explainer, taylor",0.77314,0.55,0.12524
+german credit,random forest,"SHAP, 100 rows",0.087748,0.97,0
+german credit,random forest,"SHAP, equal cost",0.58109,0.76,0.10436
+german credit,random forest,LIME,0.54675,0.47,0.039848
+higgs,random forest,T-Explainer,0.15652,0.92,0
+higgs,random forest,"T-Explainer, no further values",0.20439,0.95,0
+higgs,random forest,"T-Explainer, 16 further values",0.15038,0.93,0
+higgs,random forest,"T-Explainer, taylor",0.87365,0.45,0.1751
+higgs,random forest,"SHAP, 100 rows",0.087106,0.88,0
+higgs,random forest,"SHAP, equal cost",0.33137,0.86,0.0038911
+higgs,random forest,LIME,0.53794,0.72,0.066148
+biodegradation,random forest,T-Explainer,0.11873,0.88,0
+biodegradation,random forest,"T-Explainer, no further values",0.16452,0.75,0
+biodegradation,random forest,"T-Explainer, 16 further values",0.11765,0.86,0
+biodegradation,random forest,"T-Explainer, taylor",0.70106,0.22,0.081778
+biodegradation,random forest,"SHAP, 100 rows",0.17138,0.8,0.00088889
+biodegradation,random forest,"SHAP, equal cost",0.41518,0.58,0.00088889
+biodegradation,random forest,LIME,0.43368,0.47,0.023111
+blood donors,random forest,T-Explainer,0.060789,0.96,0
+blood donors,random forest,"T-Explainer, no further values",0.14997,0.88,0
+blood donors,random forest,"T-Explainer, 16 further values",0.048853,0.98,0
+blood donors,random forest,"T-Explainer, taylor",0.85681,0.51,0.1548
+blood donors,random forest,"SHAP, 100 rows",0.14467,0.89,0
+blood donors,random forest,"SHAP, equal cost",0.48473,0.75,0.03096
+blood donors,random forest,LIME,0.38167,0.7,0.040248
+eeg,random forest,T-Explainer,0.15795,0.92,0
+eeg,random forest,"T-Explainer, no further values",0.19602,0.85,0
+eeg,random forest,"T-Explainer, 16 further values",0.15585,0.92,0
+eeg,random forest,"T-Explainer, taylor",0.84784,0.48,0.18395
+eeg,random forest,"SHAP, 100 rows",0.168,0.85,0
+eeg,random forest,"SHAP, equal cost",0.20924,0.88,0.0019569
+eeg,random forest,LIME,0.64976,0.46,0.076321
+electricity,random forest,T-Explainer,0.10407,0.97,0
+electricity,random forest,"T-Explainer, no further values",0.16301,0.96,0
+electricity,random forest,"T-Explainer, 16 further values",0.10151,0.96,0
+electricity,random forest,"T-Explainer, taylor",0.7152,0.66,0.17483
+electricity,random forest,"SHAP, 100 rows",0.074431,0.98,0
+electricity,random forest,"SHAP, equal cost",0.20927,0.9,0.0034965
+electricity,random forest,LIME,0.43184,0.79,0.06993
+ionosphere,random forest,T-Explainer,0.10802,1,0
+ionosphere,random forest,"T-Explainer, no further values",0.17565,0.88732,0
+ionosphere,random forest,"T-Explainer, 16 further values",0.083151,1,0
+ionosphere,random forest,"T-Explainer, taylor",0.99284,0.33803,0.17276
+ionosphere,random forest,"SHAP, 100 rows",0.088908,1,0
+ionosphere,random forest,"SHAP, equal cost",0.2714,0.92958,0.004065
+ionosphere,random forest,LIME,0.56345,0.83099,0.042683
+magic telescope,random forest,T-Explainer,0.13653,0.93,0
+magic telescope,random forest,"T-Explainer, no further values",0.17489,0.94,0
+magic telescope,random forest,"T-Explainer, 16 further values",0.1243,0.94,0
+magic telescope,random forest,"T-Explainer, taylor",0.82705,0.74,0.22478
+magic telescope,random forest,"SHAP, 100 rows",0.084613,0.96,0
+magic telescope,random forest,"SHAP, equal cost",0.22606,0.93,0
+magic telescope,random forest,LIME,0.64122,0.74,0.051873
+pen digits,random forest,T-Explainer,0.058918,0.93,0
+pen digits,random forest,"T-Explainer, no further values",0.17353,0.93,0.0037783
+pen digits,random forest,"T-Explainer, 16 further values",0.047343,0.93,0
+pen digits,random forest,"T-Explainer, taylor",1.2236,0.43,0.095718
+pen digits,random forest,"SHAP, 100 rows",0.059449,0.94,0
+pen digits,random forest,"SHAP, equal cost",0.19522,0.64,0
+pen digits,random forest,LIME,0.68724,0.55,0.056675
+phoneme,random forest,T-Explainer,0.12723,0.86,0
+phoneme,random forest,"T-Explainer, no further values",0.21434,0.82,0.016
+phoneme,random forest,"T-Explainer, 16 further values",0.11661,0.87,0.0053333
+phoneme,random forest,"T-Explainer, taylor",0.99332,0.4,0.43467
+phoneme,random forest,"SHAP, 100 rows",0.080753,0.89,0
+phoneme,random forest,"SHAP, equal cost",0.29802,0.61,0.037333
+phoneme,random forest,LIME,0.57771,0.46,0.13067
+pima diabetes,random forest,T-Explainer,0.062642,0.98,0
+pima diabetes,random forest,"T-Explainer, no further values",0.10595,0.95,0
+pima diabetes,random forest,"T-Explainer, 16 further values",0.059542,0.99,0
+pima diabetes,random forest,"T-Explainer, taylor",0.66489,0.59,0.098361
+pima diabetes,random forest,"SHAP, 100 rows",0.12422,0.94,0
+pima diabetes,random forest,"SHAP, equal cost",0.1744,0.95,0.0032787
+pima diabetes,random forest,LIME,0.35375,0.76,0.013115
+satellite image,random forest,T-Explainer,0.10615,0.83,0
+satellite image,random forest,"T-Explainer, no further values",0.1444,0.72,0
+satellite image,random forest,"T-Explainer, 16 further values",0.10523,0.82,0
+satellite image,random forest,"T-Explainer, taylor",0.67402,0.54,0.15374
+satellite image,random forest,"SHAP, 100 rows",0.058621,0.94,0
+satellite image,random forest,"SHAP, equal cost",0.21286,0.64,0.00069252
+satellite image,random forest,LIME,0.59011,0.69,0.042244
+segment,random forest,T-Explainer,0.053124,0.96,0
+segment,random forest,"T-Explainer, no further values",0.12383,0.88,0
+segment,random forest,"T-Explainer, 16 further values",0.044449,0.95,0
+segment,random forest,"T-Explainer, taylor",0.74829,0.48,0.19474
+segment,random forest,"SHAP, 100 rows",0.071799,0.92,0
+segment,random forest,"SHAP, equal cost",0.12239,0.9,0
+segment,random forest,LIME,0.65112,0.63,0.096491
+sonar,random forest,T-Explainer,0.087603,0.90476,0
+sonar,random forest,"T-Explainer, no further values",0.1424,0.85714,0
+sonar,random forest,"T-Explainer, 16 further values",0.079776,0.90476,0
+sonar,random forest,"T-Explainer, taylor",0.67814,0.38095,0.067961
+sonar,random forest,"SHAP, 100 rows",0.078239,0.85714,0
+sonar,random forest,"SHAP, equal cost",0.24492,0.54762,0
+sonar,random forest,LIME,0.45488,0.64286,0.034951
+spambase,random forest,T-Explainer,0.10557,0.87,0
+spambase,random forest,"T-Explainer, no further values",0.11997,0.78,0
+spambase,random forest,"T-Explainer, 16 further values",0.10251,0.86,0
+spambase,random forest,"T-Explainer, taylor",1.0096,0.14,0.074118
+spambase,random forest,"SHAP, 100 rows",0.11285,0.86,0
+spambase,random forest,"SHAP, equal cost",0.20273,0.77,0.0011765
+spambase,random forest,LIME,0.39142,0.6,0.014118
+steel plates,random forest,T-Explainer,0.11235,1,0
+steel plates,random forest,"T-Explainer, no further values",0.13193,1,0
+steel plates,random forest,"T-Explainer, 16 further values",0.11059,1,0
+steel plates,random forest,"T-Explainer, taylor",0.72032,0.99,0.050676
+steel plates,random forest,"SHAP, 100 rows",0.069726,1,0
+steel plates,random forest,"SHAP, equal cost",0.23101,1,0
+steel plates,random forest,LIME,0.43592,0.98,0.033784
+vehicle,random forest,T-Explainer,0.097854,0.88,0
+vehicle,random forest,"T-Explainer, no further values",0.1456,0.81,0.0014006
+vehicle,random forest,"T-Explainer, 16 further values",0.095872,0.88,0
+vehicle,random forest,"T-Explainer, taylor",0.86919,0.59,0.14566
+vehicle,random forest,"SHAP, 100 rows",0.068088,0.93,0
+vehicle,random forest,"SHAP, equal cost",0.18265,0.82,0.0014006
+vehicle,random forest,LIME,0.62921,0.59,0.067227
+abalone,random forest,T-Explainer,0.10059,0.98,0.0042553
+abalone,random forest,"T-Explainer, no further values",0.11144,0.95,0
+abalone,random forest,"T-Explainer, 16 further values",0.098773,0.98,0.0042553
+abalone,random forest,"T-Explainer, taylor",0.52122,0.75,0.06383
+abalone,random forest,"SHAP, 100 rows",0.075718,0.95,0.0085106
+abalone,random forest,"SHAP, equal cost",0.18088,0.89,0.017021
+abalone,random forest,LIME,0.41576,0.8,0.051064
+airfoil,random forest,T-Explainer,0.063455,0.95,0
+airfoil,random forest,"T-Explainer, no further values",0.18339,0.94,0.0074074
+airfoil,random forest,"T-Explainer, 16 further values",0.05744,0.97,0
+airfoil,random forest,"T-Explainer, taylor",0.99006,0.58,0.18519
+airfoil,random forest,"SHAP, 100 rows",0.13223,0.93,0.0037037
+airfoil,random forest,"SHAP, equal cost",0.41368,0.65,0.040741
+airfoil,random forest,LIME,0.54085,0.66,0.12222
+bike sharing,random forest,T-Explainer,0.087196,0.97,0
+bike sharing,random forest,"T-Explainer, no further values",0.13704,0.93,0
+bike sharing,random forest,"T-Explainer, 16 further values",0.071264,0.95,0
+bike sharing,random forest,"T-Explainer, taylor",0.75201,0.77,0.25991
+bike sharing,random forest,"SHAP, 100 rows",0.035203,0.96,0
+bike sharing,random forest,"SHAP, equal cost",0.35587,0.84,0.0044053
+bike sharing,random forest,LIME,0.53993,0.69,0.096916
+california housing,random forest,T-Explainer,0.074679,0.98,0.003268
+california housing,random forest,"T-Explainer, no further values",0.12056,0.92,0.003268
+california housing,random forest,"T-Explainer, 16 further values",0.071824,0.98,0.003268
+california housing,random forest,"T-Explainer, taylor",0.51391,0.73,0.029412
+california housing,random forest,"SHAP, 100 rows",0.068727,0.94,0.003268
+california housing,random forest,"SHAP, equal cost",0.19196,0.89,0.003268
+california housing,random forest,LIME,0.41699,0.65,0.026144
+concrete,random forest,T-Explainer,0.058692,0.96,0
+concrete,random forest,"T-Explainer, no further values",0.096903,0.91,0
+concrete,random forest,"T-Explainer, 16 further values",0.050035,0.97,0
+concrete,random forest,"T-Explainer, taylor",0.65719,0.65,0.080838
+concrete,random forest,"SHAP, 100 rows",0.082906,0.94,0
+concrete,random forest,"SHAP, equal cost",0.1051,0.91,0
+concrete,random forest,LIME,0.36659,0.71,0.038922
+cpu activity,random forest,T-Explainer,0.072594,0.94,0.004902
+cpu activity,random forest,"T-Explainer, no further values",0.10843,0.95,0.0073529
+cpu activity,random forest,"T-Explainer, 16 further values",0.063032,0.96,0.004902
+cpu activity,random forest,"T-Explainer, taylor",1.8,0.22,0.28676
+cpu activity,random forest,"SHAP, 100 rows",0.1258,0.93,0
+cpu activity,random forest,"SHAP, equal cost",0.44105,0.78,0.0098039
+cpu activity,random forest,LIME,1.4249,0.32,0.14216
+energy efficiency,random forest,T-Explainer,0.022072,1,0
+energy efficiency,random forest,"T-Explainer, no further values",0.048971,1,0
+energy efficiency,random forest,"T-Explainer, 16 further values",0.017489,1,0
+energy efficiency,random forest,"T-Explainer, taylor",0.4442,0.63,0.077103
+energy efficiency,random forest,"SHAP, 100 rows",0.11619,1,0
+energy efficiency,random forest,"SHAP, equal cost",0.33051,0.98,0
+energy efficiency,random forest,LIME,0.452,0.19,0.14252
+kin8nm,random forest,T-Explainer,0.088009,0.96,0
+kin8nm,random forest,"T-Explainer, no further values",0.13419,0.98,0
+kin8nm,random forest,"T-Explainer, 16 further values",0.084296,0.96,0
+kin8nm,random forest,"T-Explainer, taylor",0.56225,0.71,0.084967
+kin8nm,random forest,"SHAP, 100 rows",0.055528,0.99,0
+kin8nm,random forest,"SHAP, equal cost",0.36149,0.77,0.022876
+kin8nm,random forest,LIME,0.38925,0.84,0.035948
+superconductivity,random forest,T-Explainer,0.14973,0.99,0
+superconductivity,random forest,"T-Explainer, no further values",0.21841,1,0
+superconductivity,random forest,"T-Explainer, 16 further values",0.14614,0.99,0
+superconductivity,random forest,"T-Explainer, taylor",0.91817,0.94,0.056738
+superconductivity,random forest,"SHAP, 100 rows",0.08439,1,0
+superconductivity,random forest,"SHAP, equal cost",0.25102,0.99,0
+superconductivity,random forest,LIME,0.9608,0,0.37589
+wine quality,random forest,T-Explainer,0.10723,0.97,0
+wine quality,random forest,"T-Explainer, no further values",0.16273,0.95,0
+wine quality,random forest,"T-Explainer, 16 further values",0.095619,0.98,0
+wine quality,random forest,"T-Explainer, taylor",0.78596,0.64,0.13961
+wine quality,random forest,"SHAP, 100 rows",0.13836,0.89,0.0032468
+wine quality,random forest,"SHAP, equal cost",0.20185,0.93,0.0032468
+wine quality,random forest,LIME,0.47551,0.74,0.025974
+"friedman, uniform",random forest,T-Explainer,0.041103,0.98,0
+"friedman, uniform",random forest,"T-Explainer, no further values",0.078598,0.97,0
+"friedman, uniform",random forest,"T-Explainer, 16 further values",0.035855,0.99,0
+"friedman, uniform",random forest,"T-Explainer, taylor",0.56058,0.62,0.11648
+"friedman, uniform",random forest,"SHAP, 100 rows",0.074778,0.91,0
+"friedman, uniform",random forest,"SHAP, equal cost",0.31596,0.81,0.011364
+"friedman, uniform",random forest,LIME,0.29702,0.67,0.036932
+"friedman, normal",random forest,T-Explainer,0.047402,0.98,0
+"friedman, normal",random forest,"T-Explainer, no further values",0.084068,0.97,0
+"friedman, normal",random forest,"T-Explainer, 16 further values",0.042701,0.97,0
+"friedman, normal",random forest,"T-Explainer, taylor",0.57276,0.68,0.094017
+"friedman, normal",random forest,"SHAP, 100 rows",0.074948,0.92,0
+"friedman, normal",random forest,"SHAP, equal cost",0.31674,0.81,0.011396
+"friedman, normal",random forest,LIME,0.30891,0.67,0.037037
+"friedman, lognormal",random forest,T-Explainer,0.047168,0.99,0
+"friedman, lognormal",random forest,"T-Explainer, no further values",0.091532,0.96,0
+"friedman, lognormal",random forest,"T-Explainer, 16 further values",0.041698,0.99,0
+"friedman, lognormal",random forest,"T-Explainer, taylor",0.83465,0.52,0.23647
+"friedman, lognormal",random forest,"SHAP, 100 rows",0.074847,0.92,0
+"friedman, lognormal",random forest,"SHAP, equal cost",0.36404,0.79,0.014245
+"friedman, lognormal",random forest,LIME,0.30342,0.69,0.037037
+"wave, uniform",random forest,T-Explainer,0.058206,0.97,0
+"wave, uniform",random forest,"T-Explainer, no further values",0.094332,0.98,0
+"wave, uniform",random forest,"T-Explainer, 16 further values",0.043591,0.99,0
+"wave, uniform",random forest,"T-Explainer, taylor",1.083,0.7,0.33684
+"wave, uniform",random forest,"SHAP, 100 rows",0.076258,0.97,0
+"wave, uniform",random forest,"SHAP, equal cost",0.27172,0.88,0.036842
+"wave, uniform",random forest,LIME,0.29368,0.89,0.031579
+"wave, normal",random forest,T-Explainer,0.065833,0.98,0.0052632
+"wave, normal",random forest,"T-Explainer, no further values",0.094871,0.95,0
+"wave, normal",random forest,"T-Explainer, 16 further values",0.051849,0.99,0
+"wave, normal",random forest,"T-Explainer, taylor",0.76129,0.62,0.3
+"wave, normal",random forest,"SHAP, 100 rows",0.076361,0.97,0
+"wave, normal",random forest,"SHAP, equal cost",0.27185,0.88,0.036842
+"wave, normal",random forest,LIME,0.2974,0.89,0.031579
+"wave, lognormal",random forest,T-Explainer,0.068376,0.98,0.0052356
+"wave, lognormal",random forest,"T-Explainer, no further values",0.11309,0.96,0.020942
+"wave, lognormal",random forest,"T-Explainer, 16 further values",0.050816,0.99,0
+"wave, lognormal",random forest,"T-Explainer, taylor",0.88107,0.53,0.30366
+"wave, lognormal",random forest,"SHAP, 100 rows",0.076165,0.97,0
+"wave, lognormal",random forest,"SHAP, equal cost",0.21619,0.89,0.020942
+"wave, lognormal",random forest,LIME,0.31074,0.89,0.031414
+"sine, uniform",random forest,T-Explainer,0.021682,0.98,0
+"sine, uniform",random forest,"T-Explainer, no further values",0.042083,0.95,0
+"sine, uniform",random forest,"T-Explainer, 16 further values",0.01689,0.98,0
+"sine, uniform",random forest,"T-Explainer, taylor",0.29789,0.78,0.03861
+"sine, uniform",random forest,"SHAP, 100 rows",0.083868,0.91,0
+"sine, uniform",random forest,"SHAP, equal cost",0.46879,0.62,0.061776
+"sine, uniform",random forest,LIME,0.24021,0.79,0.015444
+"sine, normal",random forest,T-Explainer,0.021285,0.98,0
+"sine, normal",random forest,"T-Explainer, no further values",0.044094,0.98,0
+"sine, normal",random forest,"T-Explainer, 16 further values",0.01983,0.99,0
+"sine, normal",random forest,"T-Explainer, taylor",0.44217,0.81,0.034749
+"sine, normal",random forest,"SHAP, 100 rows",0.083795,0.91,0
+"sine, normal",random forest,"SHAP, equal cost",0.46771,0.62,0.061776
+"sine, normal",random forest,LIME,0.24344,0.78,0.015444
+"sine, lognormal",random forest,T-Explainer,0.025889,0.98,0
+"sine, lognormal",random forest,"T-Explainer, no further values",0.044599,0.92,0
+"sine, lognormal",random forest,"T-Explainer, 16 further values",0.022629,0.99,0
+"sine, lognormal",random forest,"T-Explainer, taylor",0.58753,0.55,0.13127
+"sine, lognormal",random forest,"SHAP, 100 rows",0.083881,0.91,0
+"sine, lognormal",random forest,"SHAP, equal cost",0.44551,0.65,0.046332
+"sine, lognormal",random forest,LIME,0.23618,0.78,0.015444
+"bump, uniform",random forest,T-Explainer,0.039194,0.96,0
+"bump, uniform",random forest,"T-Explainer, no further values",0.089852,0.96,0
+"bump, uniform",random forest,"T-Explainer, 16 further values",0.045584,0.97,0
+"bump, uniform",random forest,"T-Explainer, taylor",1.2758,0.61,0.34061
+"bump, uniform",random forest,"SHAP, 100 rows",0.11888,0.88,0
+"bump, uniform",random forest,"SHAP, equal cost",0.23384,0.81,0.0043668
+"bump, uniform",random forest,LIME,0.50644,0.6,0
+"bump, normal",random forest,T-Explainer,0.047738,0.96,0
+"bump, normal",random forest,"T-Explainer, no further values",0.055913,0.94,0
+"bump, normal",random forest,"T-Explainer, 16 further values",0.041261,0.96,0
+"bump, normal",random forest,"T-Explainer, taylor",0.89454,0.59,0.31004
+"bump, normal",random forest,"SHAP, 100 rows",0.11884,0.87,0
+"bump, normal",random forest,"SHAP, equal cost",0.23509,0.82,0.0043668
+"bump, normal",random forest,LIME,0.50126,0.58,0
+"bump, lognormal",random forest,T-Explainer,0.052129,0.97,0
+"bump, lognormal",random forest,"T-Explainer, no further values",0.1365,0.87,0
+"bump, lognormal",random forest,"T-Explainer, 16 further values",0.036197,0.97,0
+"bump, lognormal",random forest,"T-Explainer, taylor",0.69343,0.58,0.33188
+"bump, lognormal",random forest,"SHAP, 100 rows",0.11882,0.88,0
+"bump, lognormal",random forest,"SHAP, equal cost",0.3392,0.79,0.0087336
+"bump, lognormal",random forest,LIME,0.52235,0.56,0
