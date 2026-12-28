@@ -1,0 +1,30 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite the article below."
+title: "T-Explainer"
+type: software
+license: MIT
+repository-code: "https://github.com/evortigosa/EXplainable_AI"
+authors:
+  - family-names: Ortigossa
+    given-names: Evandro S.
+preferred-citation:
+  type: article
+  title: "T-Explainer: A Model-Agnostic Explainability Framework Based on Gradients"
+  authors:
+    - family-names: Ortigossa
+      given-names: Evandro S.
+    - family-names: Dias
+      given-names: Fábio F.
+    - family-names: Barr
+      given-names: Brian
+    - family-names: Silva
+      given-names: Claudio T.
+    - family-names: Nonato
+      given-names: Luis Gustavo
+  journal: "IEEE Intelligent Systems"
+  volume: 40
+  issue: 5
+  start: 34
+  end: 44
+  year: 2025
+  doi: 10.1109/MIS.2025.3564330

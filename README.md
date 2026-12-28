@@ -462,3 +462,7 @@ If you use the package and consider our work helpful, please cite our papers:
     doi     = {10.1109/ACCESS.2024.3409843}
 }
 ```
+
+## Contact
+Please let us know if you have any suggestions or find out a mistake: 
+evortigosa@usp.br or gnonato@icmc.usp.br or submit an issue.
