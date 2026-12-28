@@ -158,14 +158,15 @@ def summarize(results: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--jobs", type=int, default=4, help="number of processes")
+    jobs = parser.parse_args().jobs
     problems = {name: load(name) for name in available()}
     tasks = [
         (name, kind, label) for kind in MODELS for name, p in problems.items() for label in explainers_for(kind, p)
     ]
     slowest_first = sorted(tasks, key=lambda task: "SHAP" not in task[2])
-    rows = Parallel(n_jobs=parser.parse_args().jobs)(delayed(evaluate)(*task) for task in slowest_first)
+    rows = Parallel(n_jobs=jobs)(delayed(evaluate)(*task) for task in slowest_first)
     order = {task: i for i, task in enumerate(tasks)}
     rows.sort(key=lambda row: order[row["data"], row["model"], row["explainer"]])
     results = pd.DataFrame(rows)

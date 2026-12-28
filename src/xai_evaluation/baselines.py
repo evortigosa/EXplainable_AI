@@ -45,6 +45,7 @@ def shap_explainer(
     which SHAP only approximates. It does not support every tree model: no multiclass gradient boosting, for example,
     and log-odds only for binary gradient boosting. The explainer raises an error if its values miss a prediction by
     more than 1 % of the spread of all predictions.
+
     Parameters
     ----------
     log_odds
@@ -136,6 +137,7 @@ def lime_explainer(
     A contribution is the coefficient of a feature times its deviation from the average of ``data``, so that it has the
     same meaning as SHAP values and the attributions of T-Explainer. Base value and contributions add up to the
     prediction of the linear model, which can be far from that of the explained model.
+
     Parameters
     ----------
     log_odds
@@ -192,6 +194,7 @@ def custom_explainer(
     """
     A method of your own, for the same output as SHAP and LIME, whose results can be compared with theirs.
     For example, the method known as occlusion tells how much a prediction falls if a feature gets its average value::
+
         def occlusion(predict, data, x):
             average, values = data.mean(axis=0), np.empty(x.shape)
             for i in range(x.shape[1]):
@@ -247,6 +250,7 @@ def captum_explainer(model: Any, data: Any, method: str = "IntegratedGradients",
     Explains the log-odds of the class (binary classifier), its logit relative to the average of all classes (more than
     two classes), or the prediction (regressor).
     Other explainers can only be compared with such logits if they explain them too::
+
         def logits(X):
             z = np.log(model.predict_proba(X))
             return z - z.mean(axis=1, keepdims=True)
@@ -298,8 +302,8 @@ def captum_explainer(model: Any, data: Any, method: str = "IntegratedGradients",
 
 
 def mlp_to_torch(model: Any) -> torch.nn.Sequential:
-    """Convert a fitted ``MLPClassifier`` or ``MLPRegressor`` to a PyTorch network without the final activation.
-
+    """
+    Convert a fitted ``MLPClassifier`` or ``MLPRegressor`` to a PyTorch network without the final activation.
     It returns the log-odds of each class for a binary classifier, which are opposite numbers, and the prediction for a
     regressor. For more classes, it returns their logits minus the average logit. Unlike the logits themselves, these
     are determined by the probabilities.
@@ -346,8 +350,8 @@ def _prepare(model: Any, data: Any, log_odds: bool | None) -> tuple[Features, np
 
 
 def _explainer(
-    features: Features, predict: ModelAdapter, attribute: Callable[[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]],
-    output: str,
+    features: Features, predict: ModelAdapter,
+    attribute: Callable[[np.ndarray, np.ndarray], tuple[np.ndarray, np.ndarray]], output: str,
 ) -> Explainer:
     """An explainer that gets the attributions and base values of output ``column`` from ``attribute(x, column)``."""
 

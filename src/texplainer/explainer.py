@@ -66,8 +66,7 @@ class TExplainer:
 
           These attributions approximate SHAP values. They are exact if the explained output is linear, as in linear
           regression and in logistic regression with two classes, and close if no features interact, apart from sudden
-          steps between the measured values. The stronger the interactions, the larger the errors. This default is newer
-          than the article and has not been peer-reviewed.
+          steps between the measured values. The stronger the interactions, the larger the errors.
         - ``"taylor"``: only a first-order Taylor expansion around the instance, with finite differences: slope times
           deviation from the mean of ``data``. These are the terms of the additive model in the article. Outliers in
           ``data`` count as the closest other value here. For most models, these attributions are less faithful, and
@@ -200,6 +199,7 @@ class TExplainer:
     def explain(self, X: Any, target: Any = None) -> Explanation:
         """
         Explain the predictions for one or more instances.
+
         Parameters
         ----------
         X
@@ -232,7 +232,8 @@ class TExplainer:
             warnings.warn(
                 "These attributions can be far off, because the effects of single features miss much of what the model "
                 "predicts (see Explanation.remainder). Many features seem to act together, or to take each other's "
-                "place. SHAP is safer here.",
+                "place. xai_evaluation.metrics.faithfulness_correlation tells how well the attributions match the "
+                "model.",
                 stacklevel=2,
             )
         return Explanation(

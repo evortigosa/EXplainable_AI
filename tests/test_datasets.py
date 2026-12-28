@@ -1,24 +1,18 @@
-import importlib.util
-from pathlib import Path
-
 import numpy as np
 import pytest
 
 from xai_evaluation import datasets
 
-ORIGINAL = Path(__file__).parents[1] / "research/T_Explainer/data_synthetic_generators.py"
 
-
-@pytest.mark.skipif(not ORIGINAL.exists(), reason="the original code is not part of the distribution")
 def test_4ft_equals_the_original_generator():
-    spec = importlib.util.spec_from_file_location("original_generators", ORIGINAL)
-    original = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(original)
-    np.random.seed(3)  # noqa: NPY002 - the original code draws from the global generator
-    expected = original.data_generator_4ft(n=40, df=True)
-    X, y = datasets.make_4ft(40, random_state=3)
-    np.testing.assert_allclose(X, expected[X.columns])
-    np.testing.assert_array_equal(y, expected["target"])
+    """The generator of the paper built the covariance from axes and variances, and drew the noise class by class."""
+    n, random, axes = 40, np.random.RandomState(3), np.array([[1.0, -1.0], [1.0, 1.0]])
+    class_1 = random.multivariate_normal([-2.0, 2.0], np.diag([2.0, 1.0]), size=n)
+    class_0 = random.multivariate_normal([0.0, 0.0], axes @ np.diag([4.0, 0.1]) @ axes.T, size=n)
+    noise_1, noise_0 = random.uniform(-4, 4, size=(n, 2)), random.uniform(-4, 4, size=(n, 2))
+    X, y = datasets.make_4ft(n, random_state=3)
+    np.testing.assert_allclose(X, np.block([[class_1, noise_1], [class_0, noise_0]]))
+    np.testing.assert_array_equal(y, np.repeat([1, 0], n))
 
 
 @pytest.mark.parametrize("n_categories", [2, 3])

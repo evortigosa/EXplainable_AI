@@ -14,6 +14,7 @@ from ._data import Features
 class ModelAdapter:
     """
     Present any supported model as ``array (m, n) -> array (m, n_outputs)``.
+
     Parameters
     ----------
     model
@@ -24,6 +25,7 @@ class ModelAdapter:
         plain arrays.
     batch_size
         Maximum number of rows per call to the model.
+
     Attributes
     ----------
     log_odds : bool

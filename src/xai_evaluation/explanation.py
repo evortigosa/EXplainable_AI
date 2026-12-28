@@ -18,6 +18,7 @@ class Explanation:
     """
     Attributions of ``m`` predictions to ``n`` features.
     Indexing selects instances: ``explanation[3]`` and ``explanation[:10]`` are explanations too.
+
     Attributes
     ----------
     values : numpy.ndarray

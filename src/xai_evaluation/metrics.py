@@ -5,10 +5,10 @@ Quantitative evaluation of explanations.
 Function                    Question                                                        Best value
 ==========================  ==============================================================  ===================
 `prediction_gap`            Do the features that rank first matter most to the model?       high PGI, low PGU
-`faithfulness_correlation`  Do signs and sizes match what happens if features are replaced?  close to 1
+`faithfulness_correlation`  Do signs and sizes match the effects of replacing features?     close to 1
 `local_accuracy`            Do base value and attributions add up to the prediction?        error 0, LAP 1
 `stability`                 Do similar instances get similar explanations?                  0
-`consistency`               Do neighbors in the data get more similar explanations?        high
+`consistency`               Do neighbors in the data get more similar explanations?         high
 ==========================  ==============================================================  ===================
 
 No metric is enough on its own. An explanation that is the same for every instance is perfectly stable, and random
@@ -259,6 +259,7 @@ def stability(
     Each instance is compared with ``n_samples`` copies that have a little noise added, not counting those for which the
     model predicts another class. The change between two explanations is the length of their difference relative to the
     length of the longer one, a number between 0 and 2.
+
     - ``sensitivity`` is this change.
     - ``ris``, relative input stability, divides it by the relative change of the input. This is the length of the noise
       divided by that of the instance, both in units of the spread of each feature, and the latter measured from the
@@ -270,6 +271,7 @@ def stability(
     - ``res``, run explanation stability, is the change between two explanations of the *same* instance. It is 0 for
       deterministic explainers. For explainers that draw random samples, it is the part of ``sensitivity`` that more
       samples would reduce.
+
     ``sensitivity`` and ``res`` are means over the instances; ``ris`` and ``ros`` are medians, since such ratios have
     outliers.
 
@@ -454,8 +456,8 @@ class _Evaluation:
     def explain(
         self, name: str, explain: Callable[[Any, Any], Any], x: np.ndarray | None = None, target: Any = None
     ) -> tuple[np.ndarray, Explanation | None]:
-        """Attributions of an explainer, and the explanation that they belong to if it returns more than an array.
-
+        """
+        Attributions of an explainer, and the explanation that they belong to if it returns more than an array.
         They are for the instances or for other rows ``x`` with the given targets.
         """
         columns = self.features.columns
@@ -516,7 +518,7 @@ class _Evaluation:
         if output == "log-odds":
             return self._log_odds
         if output == "logit":
-            return lambda x: _centred_logits(self.predict(x))
+            return lambda x: _centered_logits(self.predict(x))
         return self.predict
 
     @cached_property
@@ -552,7 +554,7 @@ class _Evaluation:
         return self.predict(x) / np.where(spread > 0, spread, 1)
 
 
-def _centred_logits(p: np.ndarray) -> np.ndarray:
+def _centered_logits(p: np.ndarray) -> np.ndarray:
     logits = np.log(np.maximum(p, np.finfo(float).tiny))
     return logits - logits.mean(axis=1, keepdims=True)
 

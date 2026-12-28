@@ -31,8 +31,8 @@ class Problem(NamedTuple):
     X_test: pd.DataFrame
     y_train: pd.Series
     slopes: np.ndarray | None
-    """Slope of the target (log-odds of class 1) along each normalized feature, for every test instance.
-
+    """
+    Slope of the target (log-odds of class 1) along each normalized feature, for every test instance.
     For ``clusters``, only the direction is known, and not the size.
     """
     categories: list[list[str]]

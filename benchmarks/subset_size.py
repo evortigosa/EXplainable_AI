@@ -47,13 +47,14 @@ def evaluate(name: str, kind: str, label: str) -> dict:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--jobs", type=int, default=4, help="number of processes")
+    jobs = parser.parse_args().jobs
     problems = {name: load(name) for name in available()}
     tasks = [
         (name, kind, label) for kind in MODELS for name, p in problems.items() for label in explainers_for(kind, p)
     ]
-    results = pd.DataFrame(Parallel(n_jobs=parser.parse_args().jobs)(delayed(evaluate)(*task) for task in tasks))
+    results = pd.DataFrame(Parallel(n_jobs=jobs)(delayed(evaluate)(*task) for task in tasks))
     results.to_csv(Path(__file__).parent / "results/subset_size.csv", index=False, float_format="%.5g")
     public = results[results["data"].isin(PUBLIC)]
     print(public.groupby(["model", "explainer"], sort=False).median(numeric_only=True).round(3).to_string())

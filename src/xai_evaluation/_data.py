@@ -22,11 +22,13 @@ _MISSING_VALUES = (
 class Features:
     """
     Names and order of the features of the background data.
+
     Parameters
     ----------
     data
         A data frame, whose columns other data frames must contain in any order, or a matrix. Data frames of other
         libraries, such as Polars, are converted to those of pandas, which is what the model gets.
+
     Attributes
     ----------
     names : list

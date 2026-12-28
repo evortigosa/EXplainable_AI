@@ -523,14 +523,14 @@ def test_consistency(X):
 def test_consistency_by_definition(n_neighbors):
     x = np.random.default_rng(0).random(40)
     signs = np.where(np.sin(20 * x) > 0, 1.0, -1.0)
-    neighbours, others = [], []
+    neighbors, others = [], []
     for i in range(40):
         same = signs[i] * signs[np.argsort(np.abs(x - x[i]))[1:]]  # from the nearest to the farthest one
-        neighbours.append(same[:n_neighbors].mean())
+        neighbors.append(same[:n_neighbors].mean())
         others.append(same[n_neighbors:].mean())
     explainers = {"signs": lambda X, target: signs[:, None]}
     result = metrics.consistency(lambda X: X[:, 0], explainers, x[:, None], n_neighbors=n_neighbors)
-    expected = [np.mean(neighbours), np.mean(neighbours) - np.mean(others)]
+    expected = [np.mean(neighbors), np.mean(neighbors) - np.mean(others)]
     np.testing.assert_allclose(result.loc["signs", ["cai", "excess"]], expected)
 
 
@@ -549,7 +549,7 @@ def test_consistency_ignores_outliers(X):
     np.testing.assert_allclose(result, expected, atol=0.02)
 
 
-def test_instances_with_outliers_have_neighbours_too(X):
+def test_instances_with_outliers_have_neighbors_too(X):
     X = X.copy()
     X[:10, 1] = 1e6 * np.random.default_rng(0).permutation(10)  # which says nothing about the first feature
     explainers = {"sides": lambda X, target: np.where(X[:, :1] > 0.6, 1.0, -1.0) * [1, 1]}
@@ -557,7 +557,7 @@ def test_instances_with_outliers_have_neighbours_too(X):
     assert result["cai"].mean() > 0.9
 
 
-def test_neighbours_do_not_depend_on_how_categories_are_numbered(X):
+def test_neighbors_do_not_depend_on_how_categories_are_numbered(X):
     category = np.random.default_rng(0).integers(6, size=len(X))
     one_hot = np.column_stack([X, np.eye(6)[category]])
     numbers = [np.column_stack([X, np.array(n)[category]]) for n in ([0, 1, 2, 3, 4, 5], [30, 0, 7, 3, 999, 5])]
@@ -581,9 +581,9 @@ def test_all_other_categories_are_equally_far():
     assert result.loc[0, ("a", "cai")] == 1
 
 
-def test_excess_compares_neighbours_with_others(X):
+def test_excess_compares_neighbors_with_others(X):
     explainers = {"a": lambda X, target: X - 0.6}
-    few = metrics.consistency(linear, explainers, X[:6], per_instance=True)["a"]  # everyone is a neighbour
+    few = metrics.consistency(linear, explainers, X[:6], per_instance=True)["a"]  # everyone is a neighbor
     assert few["cai"].notna().all()
     assert few["excess"].isna().all()
 

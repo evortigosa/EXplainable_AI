@@ -151,10 +151,10 @@ keeps its effect, whatever the others do.
 
 | Option | Use it to |
 |---|---|
-| `attribution="taylor"` | Use only the slopes around the instance, instead of the default `"symmetric"`: slope times deviation from the average, the terms of the additive model in the article. The explainer is ready sooner, because it does not measure average effects. In [our benchmark](benchmarks/step_size.py) of 144 models, the default attributions always matched the effects of the features better, were more stable in 73 %, and only they add up. With `"taylor"`, a step of 0.5 is usually better in each of these respects. |
+| `attribution="taylor"` | Use only a first-order Taylor expansion around the instance, which gave T-Explainer its name, instead of the default `"symmetric"`. The attributions are then slope times deviation from the average, the terms of the additive model in the article. The explainer is ready sooner, because it does not measure average effects. In [our benchmark](benchmarks/step_size.py) of 144 models, the default attributions always matched the effects of the features better, were more stable in 73 %, and only they add up. With `"taylor"`, a step of 0.5 is usually better in each of these respects. |
 | `attribution="gradient"` | Report how sensitive the prediction is to each feature, even if its value is average: the slope at the instance times the range of the feature. |
 | `step=0.1` | Get more accurate slopes with `attribution="gradient"`. Much smaller steps are noisy for tree ensembles, whose predictions change in jumps. Steps above 0.35 miss effects that change direction, such as a risk that is high at both ends of a range. The quality of the default attributions hardly depends on the step. |
-| `further_values=16` | Try every instance with more than four typical values of each feature. With 0, only the ends of the window are used, which takes a third of the predictions. In [our benchmark](benchmarks/exact_shap.py), the attributions then differed from SHAP values by 15 % for neural networks and 14 % for tree ensembles. |
+| `further_values=16` | Get slightly more accurate attributions if features interact: every instance is tried with more than four typical values of each feature, which takes up to three times as many predictions. With 0, only the ends of the window are used, which takes a third of the predictions. In [our benchmark](benchmarks/exact_shap.py), the attributions then differed from SHAP values by 15 % for neural networks and 14 % for tree ensembles. |
 | `background_rows=1000` | Measure average effects with more than 100 rows. The 100 rows are not drawn at random, but chosen so that they represent the predictions, whatever the order of the rows and columns. The names of the columns only matter if many rows tie, as in perfectly balanced designs. In our tests, their attributions differed from those with all rows by 3 to 4 % in the median, by about 5 % or less for three quarters of the models, and by up to 16 %. Fewer rows save time if the model is slow or if there are thousands of features. |
 | `log_odds=False` | Explain probabilities. They are easier to read, and features that change the probability most rank first a little more often. But signs and sizes are less accurate where the model is certain. For random forests, probabilities are nearly always the better choice; the default depends on whether any of them is exactly 0. |
 | `log_odds=True` | Explain log-odds if the model is a function that returns probabilities. |
@@ -189,7 +189,7 @@ TExplainer(network, X_train, log_odds=True)
   stand for other cities, and there would be no warning.
 
 ```python
-cities = flats["city"].cat.categories
+cities = homes["city"].cat.categories
 
 
 def numbered(rows):
@@ -200,8 +200,8 @@ def price(rows):
     return regressor.predict(rows.assign(city=pd.Categorical.from_codes(rows["city"], cities)))
 
 
-explain_price = TExplainer(price, numbered(flats), categorical_features=[["city"]])
-explain_price(numbered(new_flats))
+explain_price = TExplainer(price, numbered(homes), categorical_features=[["city"]])
+explain_price(numbered(new_homes))
 ```
 
 ## Evaluating explanations
@@ -233,7 +233,7 @@ metrics.consistency(model, explainers, some)
 | `faithfulness_correlation` | Are signs and relative sizes right? | `correlation` (1) between attributions and the effects of replacing groups of features |
 | `local_accuracy` | Do attributions add up to the prediction? | `error` (0) relative to the spread of the predictions, `lap` (1): share of instances where it is small |
 | `stability` | Do similar instances get similar explanations? | `sensitivity` (0): change of the explanation if 1 % noise is added; `ris`, `ros`: the same, divided by the change of the input or the output; `res` (0): change between two runs without noise |
-| `consistency` | Do neighbours in the data get more similar explanations? | `cai`, `excess` (high) |
+| `consistency` | Do neighbors in the data get more similar explanations? | `cai`, `excess` (high) |
 
 No metric is enough on its own: an explanation that ignores the instance is perfectly stable. The notebook
 [evaluation.ipynb](examples/evaluation.ipynb) shows what each metric notices, and what fools it.
@@ -350,6 +350,9 @@ probable class. If there are more than two classes, T-Explainer and SHAP are usu
   results](benchmarks/results/subset_size.csv)). For neural networks, the median correlation was then 0.93 and 0.92 for
   T-Explainer, and 0.93 and 0.92 for SHAP. T-Explainer was still better than LIME, Integrated Gradients and DeepLIFT on
   at least 21 of the 26 data sets.
+- **Integrated Gradients and DeepLIFT answer another question:** what makes the instance different from the average one,
+  instead of from the other rows? If the effects of the features are measured that way, they are better: the median
+  correlation is 0.93 for Integrated Gradients and 0.84 for T-Explainer.
 - **How accurate are single attributions?** As the third table shows, they are typically about as close to SHAP values
   as those of SHAP with its default settings. They differ from them because both effects are measured at a few values
   and with 100 rows, and because what many features only do together is divided by a rule. T-Explainer hardly ever gave
@@ -385,13 +388,13 @@ article, which are skipped otherwise. The other public data are part of scikit-l
 | In the article | In the package |
 |---|---|
 | Expected prediction, φ₀ = E[f(X)] | `explanation.base_values` |
-| Importance φᵢ, the partial derivative for normalised data | `TExplainer(..., attribution="gradient")`; `explanation.gradients` has the slopes in the units of the data |
+| Importance φᵢ, the partial derivative for normalized data | `TExplainer(..., attribution="gradient")`; `explanation.gradients` has the slopes in the units of the data |
 | Terms of the additive model, φᵢ z′ᵢ | `explanation.values` with `attribution="taylor"`, where z′ᵢ is the deviation of a feature from its average. The default also measures average effects, see [How it works](#how-it-works) |
 | Additive model, g(z′) = φ₀ + Σ φᵢ z′ᵢ | `explanation.reconstruction`, the base value plus these terms |
 | Independence of baselines | Effects are relative to the background data, which take the role of the baselines. The slopes of `attribution="gradient"` have no baseline: the data only determine the size of the windows |
 | Local accuracy | By default, attributions add up exactly, instead of approximately, except in the rare case that no change of a single feature shows an interaction: compare `explanation.reconstruction` with `explanation.predictions`. `metrics.local_accuracy` measures it for any explainer |
-| Missingness | Features that the model ignores get 0. One that matters for other instances but not for this one has a slope of 0, but can get an attribution by default, as from SHAP ||
-| Centred finite differences, normalised data | The window of [How it works](#how-it-works), relative to the spread of each feature, so that data need not be normalised |
+| Missingness | Features that the model ignores get 0. One that matters for other instances but not for this one has a slope of 0, but can get an attribution by default, as from SHAP |
+| Centered finite differences, normalized data | The window of [How it works](#how-it-works), relative to the spread of each feature, so that data need not be normalized |
 | Search for the displacement h of every instance | `step`, the same for all instances, so that explanations of similar instances can be compared |
 | Probabilities as output | `log_odds=False`; the default is log-odds |
 | One-hot encoded categories: retraining a copy of the model | `categorical_features`, which compares categories in the model itself |
@@ -425,7 +428,7 @@ become a third package next to them, listed under `packages` in `pyproject.toml`
 ```bash
 pip install -e ".[dev]"
 pytest
-ruff check && ruff format --check
+ruff check
 mypy
 ```
 
@@ -464,5 +467,5 @@ If you use the package and consider our work helpful, please cite our papers:
 ```
 
 ## Contact
-Please let us know if you have any suggestions or find out a mistake: 
+Please let us know if you have any suggestions or find a mistake: 
 evortigosa@usp.br or gnonato@icmc.usp.br or submit an issue.

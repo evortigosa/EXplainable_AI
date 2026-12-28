@@ -12,8 +12,8 @@ from xai_evaluation._space import FeatureSpace, limits_without_outliers
 
 
 class Windows(NamedTuple):
-    """The explained output around ``m`` rows: one window for every feature, while the others keep their values.
-
+    """
+    The explained output around ``m`` rows: one window for every feature, while the others keep their values.
     All arrays but the last two have the shape ``(m, n)``.
     """
 
@@ -36,6 +36,7 @@ class Windows(NamedTuple):
 class FiniteDifferences(FeatureSpace):
     """
     Outputs of a model for changes of one feature to other values that it can take.
+
     Parameters
     ----------
     data, groups, bounds, names
@@ -216,8 +217,8 @@ def _representative_values(values: np.ndarray, counts: np.ndarray, count: int) -
     evenly_spaced = np.linspace(values[0], values[-1], count // 2 + 2)[1:-1]
     closest = values[np.searchsorted((values[1:] + values[:-1]) / 2, evenly_spaced)]
     frequent = np.flatnonzero(is_frequent)
-    with_neighbours = values[np.clip([frequent - 1, frequent, frequent + 1], 0, len(values) - 1)]
-    return np.unique(np.concatenate([quantiles, closest, *with_neighbours]))
+    with_neighbors = values[np.clip([frequent - 1, frequent, frequent + 1], 0, len(values) - 1)]
+    return np.unique(np.concatenate([quantiles, closest, *with_neighbors]))
 
 
 def _observed_window(x: np.ndarray, levels: np.ndarray, reach: float) -> np.ndarray:

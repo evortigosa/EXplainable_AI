@@ -93,13 +93,14 @@ def evaluate(name: str, kind: str) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--jobs", type=int, default=4, help="number of processes")
+    jobs = parser.parse_args().jobs
     problems = {name: load(name) for name in available()}
     tasks = [(name, "network") for name in problems]
     # TreeSHAP does not support boosted trees with more than two classes.
     tasks += [(name, "boosted trees") for name, p in problems.items() if p.regression or p.y_train.nunique() == 2]
     tasks += [(name, "random forest") for name in problems]
-    results = pd.concat(Parallel(n_jobs=parser.parse_args().jobs)(delayed(evaluate)(*task) for task in tasks))
+    results = pd.concat(Parallel(n_jobs=jobs)(delayed(evaluate)(*task) for task in tasks))
     results.to_csv(Path(__file__).parent / "results/exact_shap.csv", index=False, float_format="%.5g")
     print(results.groupby(["model", "explainer"], sort=False).median(numeric_only=True).round(3).to_string())

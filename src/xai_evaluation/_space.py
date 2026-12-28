@@ -11,6 +11,7 @@ import numpy as np
 class FeatureSpace:
     """
     What background data reveals about the values each feature can take.
+
     Parameters
     ----------
     data
@@ -23,6 +24,7 @@ class FeatureSpace:
         ``(low, high)``, each a number or one value per feature. By default, the extremes of ``data`` without outliers.
     names
         Names of the features for error messages. By default, their positions.
+
     Attributes
     ----------
     low, high : numpy.ndarray
@@ -41,10 +43,7 @@ class FeatureSpace:
     """
 
     def __init__(
-        self,
-        data: np.ndarray,
-        groups: Sequence[Sequence[int]] = (),
-        bounds: tuple[Any, Any] | None = None,
+        self, data: np.ndarray, groups: Sequence[Sequence[int]] = (), bounds: tuple[Any, Any] | None = None,
         names: Sequence[Any] | None = None,
     ) -> None:
         self._names = list(range(data.shape[1])) if names is None else list(names)

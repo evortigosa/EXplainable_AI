@@ -27,12 +27,12 @@ class _Curve(NamedTuple):
 
     def __call__(self, x: np.ndarray, column: np.ndarray) -> np.ndarray:
         """Average output if the feature is ``x``, taken from the given ``column`` for every element of ``x``."""
-        left, right, weight = _neighbours(x, self.values)
+        left, right, weight = _neighbors(x, self.values)
         return (1 - weight) * self.outputs[left, column] + weight * self.outputs[right, column]
 
     def average(self, points: np.ndarray, outputs: np.ndarray) -> np.ndarray:
-        """Average over the background data of something that is known at some ``points``, each shape ``(m, p)``.
-
+        """
+        Average over the background data of something that is known at some ``points``, each shape ``(m, p)``.
         Between the points, it changes linearly, and beyond them, it stays the same. The result has the shape ``(m,)``.
         """
         order = points.argsort(axis=1, kind="stable")
@@ -58,6 +58,7 @@ class AverageEffects:
     """
     Average effects of the values of every feature, and the attributions that follow from them.
     For an instance x and the rows of the background data, the attribution of a feature is based on two answers:
+
     - How much would the predictions for the rows gain on average, if they got the value of x? This is the average
       effect of the value, or partial dependence. It is measured once, for the typical values of every feature. Only
       for values beyond the data, it is measured when they are explained.
@@ -194,7 +195,7 @@ class AverageEffects:
         return weights * np.clip(_ratio(remainder, weights.sum(axis=1, keepdims=True)), -1000, 1000)
 
 
-def _neighbours(x: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
+def _neighbors(x: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
     """Positions of the closest of the sorted ``values`` on both sides of ``x``, and the weight of the second one."""
     place = np.interp(x, values, np.arange(len(values)))
     left = place.astype(int)
@@ -208,5 +209,5 @@ def _ratio(a: np.ndarray, b: np.ndarray) -> np.ndarray:
 
 def _shares(x: np.ndarray, values: np.ndarray) -> np.ndarray:
     """Distribution of ``x`` over the sorted ``values``. Each element counts for both of its neighbors."""
-    left, right, weight = _neighbours(x, values)
+    left, right, weight = _neighbors(x, values)
     return (np.bincount(left, 1 - weight, len(values)) + np.bincount(right, weight, len(values))) / len(x)

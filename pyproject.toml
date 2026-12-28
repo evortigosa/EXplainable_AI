@@ -47,7 +47,7 @@ path = "src/texplainer/__init__.py"
 packages = ["src/texplainer", "src/xai_evaluation"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/CHANGELOG.md", "/CITATION.cff"]
+include = ["/src", "/tests", "/CITATION.cff"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -61,6 +61,10 @@ filterwarnings = [
 [tool.ruff]
 line-length = 120
 extend-exclude = ["research"]
+force-exclude = true  # also for files that are named directly, as some editors do
+
+[tool.ruff.format]
+exclude = ["*"]  # the formatter would put every parameter of a function on its own line
 
 [tool.ruff.lint]
 select = ["B", "E", "F", "I", "NPY", "UP"]

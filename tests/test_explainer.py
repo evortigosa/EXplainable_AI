@@ -235,7 +235,7 @@ def test_discrete_features_move_between_observed_values(step):
         (np.arange(11), 5, 0.4, (4, 6)),  # none inside: the next ones
         (np.arange(11), 0, 3, (0, 3)),
         (np.arange(11), 10, 3, (7, 10)),
-        ([0, 4, 5.4, 10], 4, 3, (0, 10)),  # 5.4 is not even half way to the end of the window
+        ([0, 4, 5.4, 10], 4, 3, (0, 10)),  # 5.4 is not even halfway to the end of the window
         ([0, 2.6, 4, 10], 4, 3, (0, 10)),
         ([0, 2.4, 5.6, 10], 4, 3, (2.4, 5.6)),
         (np.arange(21) * 0.1, 1.0, 0.2, (0.8, 1.2)),  # 1.0 + 0.2 < 12 * 0.1 because of rounding
@@ -642,7 +642,7 @@ def test_models_that_rule_out_a_class_are_explained_in_probabilities():
     assert not TExplainer(forest, X[p[:, 1] == 0][:20]).log_odds  # never predicted in a small sample
 
 
-def test_neighbours_weighted_by_distance_are_explained_in_probabilities():
+def test_neighbors_weighted_by_distance_are_explained_in_probabilities():
     X, y = make_classification(500, 20, random_state=0)
     model = KNeighborsClassifier(weights="distance").fit(X, y)
     p = model.predict_proba(X)

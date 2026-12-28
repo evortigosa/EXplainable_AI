@@ -65,10 +65,11 @@ def compare(results: pd.DataFrame) -> pd.DataFrame:
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser = argparse.ArgumentParser(description=__doc__.strip().splitlines()[0])
     parser.add_argument("--jobs", type=int, default=4, help="number of processes")
+    jobs = parser.parse_args().jobs
     problems = [(name, kind) for name in available() if not load(name).regression for kind in MODELS]
-    table = pd.concat(Parallel(n_jobs=parser.parse_args().jobs)(delayed(evaluate)(*problem) for problem in problems))
+    table = pd.concat(Parallel(n_jobs=jobs)(delayed(evaluate)(*problem) for problem in problems))
     results = table[["data", "model", "output", "default", *BETTER]]
     results.to_csv(Path(__file__).parent / "results/log_odds.csv", index=False, float_format="%.5g")
     print(compare(results).to_string(float_format="{:.3f}".format))

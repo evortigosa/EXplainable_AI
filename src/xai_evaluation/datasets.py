@@ -12,7 +12,7 @@ from sklearn.utils import check_random_state
 def make_4ft(n_per_class: int = 500, *, random_state: Any = None) -> tuple[pd.DataFrame, pd.Series]:
     """
     Two informative Gaussian features and two uniform noise features (4-FT in the T-Explainer paper).
-    Class 1 is centred at (-2, 2); class 0 is a narrow diagonal band through the origin.
+    Class 1 is centered at (-2, 2); class 0 is a narrow diagonal band through the origin.
     """
     random = check_random_state(random_state)
     core = [
@@ -31,6 +31,7 @@ def make_categorical(
     A one-hot encoded categorical feature that depends on the class, among numeric features.
     Each instance takes the category typical of its class with probability ``p`` and any other one otherwise. The
     second category is typical of class 0; with three categories, class 1 is split between the first and the last.
+
     Parameters
     ----------
     n_categories
