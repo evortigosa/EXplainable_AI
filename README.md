@@ -79,7 +79,7 @@ explains the results step by step.
   function gets a data frame if the background data are one, and an array of floats otherwise. In a data frame, whole
   numbers stay whole, except in columns whose values hardly repeat, such as incomes: their windows can end between two
   whole numbers. The function does not know the names of the classes: `target` is the position of an output, such as
-  `list(model.classes_).index("yes")`.
+  `list(model.classes_).index("yes")`. If the outputs are different quantities, always name one.
 - **Pipelines:** features must be numeric and complete. If the first step of a pipeline encodes categories or fills in
   missing values, explain the steps after it, `TExplainer(pipeline[1:], pipeline[:1].transform(X_train))`, and transform
   the instances in the same way. Declare the columns of each category with [`categorical_features`](#options). To keep
@@ -114,9 +114,10 @@ keeps its effect, whatever the others do.
   takes one prediction for every row of the background data. Then each of 100 rows gets every typical value of every
   feature: this takes 2,000 predictions for a feature with many different values. Those whose values repeat can take
   more, but together at most 100,000, or 5,000 per feature if there are more than 20. Values beyond the background data
-  take 100 predictions each when they are explained. If the model is slow, pass a sample of about 100 rows and set
-  `background_rows=20`. In our tests, the attributions matched the effects of the features nearly as well, although they
-  changed by about 14 % altogether.
+  take 100 predictions each when they are explained. Every call also predicts five rows of the background data again,
+  and warns if a prediction has changed noticeably: the explainer belongs to the model as it was when the explainer was
+  created. If the model is slow, pass a sample of about 100 rows and set `background_rows=20`. This is less accurate:
+  for the neural networks of our benchmark, the attributions then differed from SHAP values by 20 instead of 12 %.
 - **The window** reaches `step` (0.3) times the spread of the feature to both sides, and always to the median of the
   background data. The spread is the range of the feature if its values are evenly distributed, and less if there are
   long tails. The model only sees plausible values: windows end at the limits of the background data, and features whose
@@ -163,9 +164,10 @@ keeps its effect, whatever the others do.
 
 ## Special models and data
 
-- **Models that accept missing values**, as many tree ensembles do: use `shap.TreeExplainer(model)`, or replace the gaps
-  by a code and pass a function that turns it back,
-  `TExplainer(lambda X: model.predict_proba(X.replace(-999, np.nan)), X_train.fillna(-999), log_odds=True)`.
+- **Models that accept missing values**, as many tree ensembles do: replace the gaps by a code and pass a function that
+  turns it back, `TExplainer(lambda X: model.predict_proba(X.replace(-999, np.nan)), X_train.fillna(-999),
+  log_odds=True)`. `shap.TreeExplainer(model)` accepts gaps, too, but its values do not add up to the predictions if
+  scikit-learn's histogram-based gradient boosting also gets categories.
 - **Counts, prices and other positive numbers:** a regression model with a Poisson, gamma or Tweedie loss multiplies
   effects. Explain the logarithm of its predictions to see them as factors,
   `TExplainer(lambda X: np.log(model.predict(X)), X_train)`.
@@ -356,7 +358,9 @@ probable class. If there are more than two classes, T-Explainer and SHAP are usu
 - **How accurate are single attributions?** As the third table shows, they are typically about as close to SHAP values
   as those of SHAP with its default settings. They differ from them because both effects are measured at a few values
   and with 100 rows, and because what many features only do together is divided by a rule. T-Explainer hardly ever gave
-  an important feature the wrong sign.
+  an important feature the wrong sign. The distance grows if a neural network overfits: on 28 other data sets, it was
+  14 % for the 14 networks that predicted at least as well as with early stopping, and 31 % for the others. For SHAP
+  with its default settings, it was 14 and 21 %.
 
 The benchmarks need the extra `dev`. First run `python benchmarks/paper_data.py`: it rebuilds five data sets of the
 article, which are skipped otherwise. The other public data are part of scikit-learn or downloaded from OpenML.
@@ -373,8 +377,13 @@ article, which are skipped otherwise. The other public data are part of scikit-l
   remainders, because the attributions for both networks are about five times as large. If no change of a single feature
   shows an interaction, the remainder cannot be divided, and the attributions do not add up.
 - Attributions can be far from SHAP values without a warning, above all for single decision trees, whose predictions
-  change in a few large steps, and for k-nearest neighbors: in our tests with small data sets by up to 60 and 40 % in
-  the median.
+  change in a few large steps, for k-nearest neighbors, and for neural networks that overfit: in our tests by up to 75,
+  65 and 85 % in the median.
+- Effects on the probability of a rare class are less accurate than those on its log-odds: with 5 % of the rows in this
+  class, attributions of boosted trees typically differed from SHAP values by 31 instead of 14 %, and those of random
+  forests, which are explained in probabilities, by 22 %.
+- With hundreds of features, attributions are less accurate, too. For boosted trees and a neural network with 500 to
+  1,776 features, they differed from SHAP values by 15 to 20 %, and for a random forest by 39 %.
 - If features depend strongly on each other, changing one alone creates unusual instances, for which the model may
   return anything.
 - Average effects are measured at a limited number of values of every feature, with straight lines in between. Details
@@ -411,11 +420,18 @@ article, which are skipped otherwise. The other public data are part of scikit-l
   Gradients](https://arxiv.org/abs/1703.01365), [Expected Gradients](https://arxiv.org/abs/1906.10670),
   [DeepLIFT](https://arxiv.org/abs/1704.02685).
 - What the default attributions consist of: [partial dependence](https://doi.org/10.1214/aos/1013203451), [individual
-  conditional expectation](https://doi.org/10.1080/10618600.2014.907095).
+  conditional expectation](https://doi.org/10.1080/10618600.2014.907095). The mean of both effects is also the core of
+  [HyperSHAP](https://arxiv.org/abs/1907.07713) with depth 1, [ST-SHAP](https://arxiv.org/abs/2312.12115) with one
+  layer, [ESENSC](https://arxiv.org/abs/2603.00496) and the rule [H(1, 1)](https://arxiv.org/abs/2612.00325). They
+  measure both effects of every instance with every background row, and leave out the remainder or divide it equally. If
+  features [interact only in pairs](https://arxiv.org/abs/2309.02417), this mean is the SHAP value. Dividing the
+  remainder in proportion to the difference between both effects is related to the [Gately
+  value](https://arxiv.org/abs/2208.10189).
 - Metrics: [prediction gaps](https://arxiv.org/abs/2206.11104), [faithfulness
   correlation](https://arxiv.org/abs/2005.00631), [relative stability](https://arxiv.org/abs/2203.06877),
-  [sensitivity](https://arxiv.org/abs/1901.09392), [consistency](https://arxiv.org/abs/1802.06259). The docstrings say
-  how the implementations differ from the original definitions, and why.
+  [sensitivity](https://arxiv.org/abs/1901.09392), [repeated explanations](https://arxiv.org/abs/2106.00461),
+  [consistency](https://arxiv.org/abs/1802.06259). The docstrings say how the implementations differ from the original
+  definitions, and why.
 - Overview of the field: [Explainable Artificial Intelligence (XAI): From Theory to Methods and
   Applications](https://doi.org/10.1109/ACCESS.2024.3409843).
 
@@ -431,6 +447,8 @@ pytest
 ruff check
 mypy
 ```
+
+GitHub runs the tests for every change, on Linux, macOS and Windows ([`tests.yml`](.github/workflows/tests.yml)).
 
 ## Citation
 

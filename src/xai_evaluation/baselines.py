@@ -39,8 +39,8 @@ def shap_explainer(
 ) -> Explainer:
     """
     SHAP values.
-    Effects are relative to at most 100 rows of ``data``, which SHAP chooses at random. It computes exact values for
-    up to 10 features and draws random permutations for more, unless ``tree`` is true.
+    Effects are relative to at most 100 rows of ``data``, which are drawn at random. SHAP computes exact values for up
+    to 10 features and draws random permutations for more, unless ``tree`` is true.
     TreeSHAP, for ``tree=True``, is exact for any number of features, except for the probabilities of boosted trees,
     which SHAP only approximates. It does not support every tree model: no multiclass gradient boosting, for example,
     and log-odds only for binary gradient boosting. The explainer raises an error if its values miss a prediction by
@@ -55,10 +55,13 @@ def shap_explainer(
     max_evals
         Number of combinations of features to evaluate for an instance, with all of these rows. By default, it is 500
         for more than 10 features. ``2 * n_features + 1`` is the minimum, which is faster but less precise.
+    seed
+        Determines the rows and the permutations.
     """
     import shap
 
     features, background, predict = _prepare(model, data, log_odds)
+    background = shap.sample(background, 100, random_state=seed)
     random = np.random.RandomState(seed)
     options: dict[str, Any] = {}
     if tree:

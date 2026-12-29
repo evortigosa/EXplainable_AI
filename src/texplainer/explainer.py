@@ -129,6 +129,11 @@ class TExplainer:
     Ortigossa et al. (2025). T-Explainer: A model-agnostic explainability framework based on gradients. IEEE Intelligent
     Systems 40(5). arXiv:2404.16495. SHAP: Lundberg and Lee (2017), arXiv:1705.07874. Integrated Gradients: Sundararajan
     et al. (2017), arXiv:1703.01365. Expected Gradients: Erion et al. (2021), arXiv:1906.10670.
+    The mean of both effects is also the core of HyperSHAP with depth 1 (Hunt et al. 2019, arXiv:1907.07713), of ST-SHAP
+    with one layer (Kelodjou et al. 2024, arXiv:2312.12115), of ESENSC (Hiraki et al. 2026, arXiv:2603.00496), and of
+    H(1, 1) (Uribarri and Matakos 2026, arXiv:2612.00325). Hu and Wang (2023), arXiv:2309.02417, show that it is the
+    SHAP value if features interact only in pairs. Dividing the remainder in proportion to the difference between both
+    effects is related to the Gately value (Gilles and Mallozzi 2022, arXiv:2208.10189).
 
     Examples
     --------
@@ -162,6 +167,9 @@ class TExplainer:
         self._space = FiniteDifferences(
             background, groups, feature_range, self._features.names, further_values if attribution == "symmetric" else 0
         )
+        lowest, highest = background.min(axis=0), background.max(axis=0)
+        # A feature_range can allow more values than occur.
+        self._extremes = np.minimum(lowest, self._space.low), np.maximum(highest, self._space.high), len(background)
         if self._space.codes and attribution not in _ADDITIVE:
             raise ValueError(
                 f"categories with a number have no slope, which {attribution!r} is based on: one-hot encode "
@@ -181,6 +189,10 @@ class TExplainer:
         else:
             background = without_outliers
         self.base_values = outputs.mean(axis=0)
+        # Every call predicts these rows again, to notice if the model has changed in the meantime.
+        known = np.linspace(0, len(outputs) - 1, 5).astype(int)
+        tolerance = 0.001 * np.ptp(outputs, axis=0) + 1e-6 * np.abs(outputs).max()
+        self._known = background[known], outputs[known], tolerance
         rounded = self._model.is_rounded(outputs)
         if attribution == "symmetric":
             by_name = np.argsort([str(name) for name in self._features.names])
@@ -211,8 +223,28 @@ class TExplainer:
         """
         rows, index = self._features.matrix(X)
         self._space.check_categories(rows)
-        all_outputs = self._model(rows)
-        column, m = self._model.explained_column(all_outputs, target), len(rows)
+        beyond = self._mostly_beyond_data(rows)
+        if beyond:
+            names = ", ".join(map(repr, beyond[:5])) + (f" and {len(beyond) - 5} others" if len(beyond) > 5 else "")
+            warnings.warn(
+                f"Most of the explained values of {names} are beyond those in the background data. If the rows are not "
+                "scaled and encoded in the same way, or their columns have another order, these attributions mean "
+                "nothing.",
+                stacklevel=2,
+            )
+        known, before, tolerance = self._known
+        m, all_outputs = len(rows), self._model(np.vstack([rows, known]))
+        spread = np.ptp(all_outputs, axis=0)  # a single row of background data has none
+        all_outputs, now = all_outputs[:m], all_outputs[m:]
+        if now.shape != before.shape or (np.abs(now - before) > tolerance + 0.001 * spread).any():
+            warnings.warn(
+                "The model no longer returns the predictions that it returned when this explainer was created, so "
+                "these attributions can be wrong. If it was fitted again, create a new explainer. If it is a PyTorch "
+                "module, call module.eval() before you create one. The result of a function for a row must not depend "
+                "on chance or on the other rows.",
+                stacklevel=2,
+            )
+        column = self._model.explained_column(all_outputs, target)
         outputs = all_outputs[np.arange(m), column]
         at_once = max(1, _CELLS_AT_ONCE // (rows.shape[1] + len(self._space.further[0])))
         parts = [slice(start, start + at_once) for start in range(0, m, at_once)]
@@ -249,6 +281,18 @@ class TExplainer:
             remainder=remainder,
             n_outputs=len(self.base_values),
         )
+
+    def _mostly_beyond_data(self, rows: np.ndarray) -> list[Any]:
+        """Names of the features for which more than half of the ``rows`` have a value beyond the background data."""
+        lowest, highest, count = self._extremes
+        # Among few rows, unusual values are not rare. They only count if they are far away.
+        distance = np.where(self._space.range > 0, self._space.range, np.inf) if len(rows) < 5 or count < 50 else 0
+        beyond = ((rows < lowest - distance) | (rows > highest + distance)).mean(axis=0) > 0.5
+        # A few rows of background data do not tell what is usual. And among hundreds of features, one can be beyond
+        # them by chance if only a few rows are explained.
+        if count < 10 or (len(rows) < 20 and beyond.mean() <= 0.01):
+            return []
+        return [self._features.names[i] for i in np.flatnonzero(beyond)]
 
     def _attributions(self, rows: np.ndarray, outputs: np.ndarray, column: np.ndarray) -> tuple[np.ndarray, ...]:
         """Attributions, slopes and remainders of some instances, and whether an output was rounded for each of them."""

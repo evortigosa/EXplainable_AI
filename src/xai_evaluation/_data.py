@@ -14,8 +14,7 @@ _HINT = (
 )
 _MISSING_VALUES = (
     f"the data contains missing or infinite values in {{}}: replace them first{_HINT}; if the model accepts missing "
-    "values, use a code such as -999 and pass a function that turns it back into NaN or, for trees, use "
-    "shap.TreeExplainer(model)"
+    "values, use a code such as -999 and pass a function that turns it back into NaN"
 )
 
 

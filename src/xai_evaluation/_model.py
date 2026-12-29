@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import warnings
 from functools import partial
 from typing import Any
 
@@ -202,10 +203,11 @@ class ModelAdapter:
         # The tolerance includes the next possible value in 32 bits, 1 - 6e-8, which is not much more precise.
         return np.any([np.isclose(log_odds, limit, rtol=0, atol=1e-7) for limit in self.limits], axis=0)
 
-    def explained_column(self, outputs: np.ndarray, target: Any = None) -> np.ndarray:
+    def explained_column(self, outputs: np.ndarray, target: Any = None, stacklevel: int = 3) -> np.ndarray:
         """
         Column of ``outputs`` to explain for each instance: that of the largest output or of the ``target``.
         ``target`` is a class label (an output position, for models without classes), or one for each instance.
+        ``stacklevel`` is that of a warning, which should point to the code of the user.
         """
         m, n_outputs = outputs.shape
         if target is None:
@@ -213,6 +215,14 @@ class ModelAdapter:
                 raise ValueError(
                     f"the model predicts {n_outputs} quantities; choose one, e.g. target=0 or, for the metrics, "
                     "the function lambda X: model.predict(X)[:, 0]"
+                )
+            comparable = self.classes is not None or self.log_odds or np.allclose(outputs.sum(axis=1), 1, atol=0.01)
+            if n_outputs > 1 and not comparable:
+                warnings.warn(
+                    f"The function returns {n_outputs} numbers for every instance, and the largest one is explained. "
+                    "If they are different quantities instead of scores of classes, choose one, e.g. target=0 or, "
+                    "for the metrics, the function lambda X: model(X)[:, 0].",
+                    stacklevel=stacklevel,
                 )
             return outputs.argmax(axis=1)
         known = np.arange(n_outputs) if self.classes is None else self.classes

@@ -56,6 +56,21 @@ def test_plots(explanation):
     assert plots.beeswarm(explanation, label="Effect").get_xlabel() == "Effect"
 
 
+@pytest.mark.parametrize("name", ["x", "a name that is too long for the margin of a figure"])
+def test_plots_show_all_texts(explanation, name):
+    pytest.importorskip("shap")
+    renamed = replace(explanation, feature_names=[f"{name} {i}" for i in range(4)])
+    for axes in (plots.waterfall(renamed, 1), plots.beeswarm(renamed)):
+        figure = axes.figure
+        assert figure.get_size_inches()[0] >= 8  # as large as SHAP makes it
+        assert len({other.get_position().y0 for other in figure.axes}) == 1  # also the legend of the colors
+        for _ in range(2):
+            texts = figure.get_tightbbox()
+            assert (texts.min >= 0).all()
+            assert (texts.max <= figure.get_size_inches()).all()
+            figure.tight_layout()  # as many scripts do
+
+
 def test_merged_columns_are_one_feature():
     X, y = make_categorical(60, n_categories=3, random_state=0)
     colors = list(X.columns[:3])

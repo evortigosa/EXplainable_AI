@@ -18,8 +18,8 @@ between explainers that are about equally faithful.
 Every function takes the model, a mapping from names to explainers, and the instances to evaluate. All explainers are
 exposed to the same instances and perturbations, and explain the class that the model predicts for the instance. The
 result is a data frame with one row per explainer or, with ``per_instance=True``, one row per instance. The latter tells
-whether a difference is more than chance: compare the mean of the differences between two explainers with its standard
-error. As a rule of thumb, use at least 100 instances, and 200 for tree ensembles.
+whether a difference between two explainers of this model is more than chance: compare the mean of the differences with
+its standard error. As a rule of thumb, use at least 100 instances, and 200 for tree ensembles.
 
 The easiest way to compare a method of your own is :func:`xai_evaluation.baselines.custom_explainer`, which takes care
 of classes, log-odds and data frames. In general, an explainer is any callable ``explain(X, target)`` that returns
@@ -312,7 +312,8 @@ def stability(
     relative change of whole vectors, instead of single attributions, is from OpenXAI (arXiv:2206.11104, version 5).
     Average sensitivity: Bhatt et al. (2020), arXiv:2005.00631. Max-sensitivity: Yeh et al. (2019), arXiv:1901.09392.
     RES: Ortigossa et al. (2024). T-Explainer. arXiv:2404.16495. It is defined there as the largest distance to the mean
-    of several runs, which depends on the number of runs and on the unit of the output.
+    of several runs, which depends on the number of runs and on the unit of the output. Amparore et al. (2021),
+    arXiv:2106.00461, compare the most important features of repeated explanations.
     """
     evaluation = _Evaluation(model, explainers, X, data)
     x, space = evaluation.x, evaluation.space(categorical_features)
@@ -447,7 +448,7 @@ class _Evaluation:
         self.background = self.x if data is None else self.features.matrix(data)[0]
         self.predict = ModelAdapter(model, self.features)
         self.outputs = self.predict(self.x)
-        self.column = self.predict.explained_column(self.outputs)
+        self.column = self.predict.explained_column(self.outputs, stacklevel=4)
         self.target = self.predict.labels(self.column)
         self.predictions = self.outputs[np.arange(len(self.x)), self.column]
         self.explained: set[str] = set()

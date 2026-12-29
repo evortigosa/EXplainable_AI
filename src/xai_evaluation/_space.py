@@ -47,6 +47,8 @@ class FeatureSpace:
         names: Sequence[Any] | None = None,
     ) -> None:
         self._names = list(range(data.shape[1])) if names is None else list(names)
+        # A single column that is always 0 or always 1 does not tell whether the other value is a category at all.
+        groups = [c for c in groups if len(c) > 1 or not _is_binary(data[:, c[0]]) or np.ptp(data[:, c[0]]) > 0]
         self.codes = [columns[0] for columns in groups if len(columns) == 1 and not _is_binary(data[:, columns[0]])]
         """Columns with a number for each category."""
         low, high = limits_without_outliers(data) if bounds is None else bounds
@@ -73,7 +75,10 @@ class FeatureSpace:
         self.check_categories(data)
 
     def check_categories(self, X: np.ndarray) -> None:
-        """Raise if a row of ``X`` does not encode exactly one known category of every categorical feature."""
+        """
+        Raise if a row of ``X`` does not encode exactly one known category of every categorical feature.
+        A single column that only has the category 0 or 1 in the background data is not checked.
+        """
         for i in self.codes:
             unknown = ~np.isin(X[:, i], self.levels[i])
             if unknown.any():

@@ -1,12 +1,11 @@
 [build-system]
-requires = ["hatchling>=1.27"]
+requires = ["hatchling>=1.27", "hatch-fancy-pypi-readme"]
 build-backend = "hatchling.build"
 
 [project]
 name = "t-explainer"
-dynamic = ["version"]
+dynamic = ["version", "readme"]
 description = "Deterministic, model-agnostic feature attributions, and metrics to evaluate those of any method"
-readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 license-files = ["LICENSE"]
@@ -43,11 +42,24 @@ Paper = "https://doi.org/10.1109/MIS.2025.3564330"
 [tool.hatch.version]
 path = "src/texplainer/__init__.py"
 
+[tool.hatch.metadata.hooks.fancy-pypi-readme]
+content-type = "text/markdown"
+fragments = [{ path = "README.md" }]
+
+# On PyPI, links to files of the repository need its address.
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '!\[([^\]]*)\]\((?!https?:)([^)]+)\)'
+replacement = '![\1](https://raw.githubusercontent.com/evortigosa/EXplainable_AI/main/\2)'
+
+[[tool.hatch.metadata.hooks.fancy-pypi-readme.substitutions]]
+pattern = '\]\((?!https?:|#)([^)]+)\)'
+replacement = '](https://github.com/evortigosa/EXplainable_AI/blob/main/\1)'
+
 [tool.hatch.build.targets.wheel]
 packages = ["src/texplainer", "src/xai_evaluation"]
 
 [tool.hatch.build.targets.sdist]
-include = ["/src", "/tests", "/CITATION.cff"]
+include = ["/src", "/tests", "/CITATION.cff", "/README.md"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
@@ -55,6 +67,7 @@ addopts = "-ra"
 filterwarnings = [
     "error::RuntimeWarning:texplainer",
     "error::RuntimeWarning:xai_evaluation",
+    "error:The model no longer returns",
     "ignore:Setting forward, backward hooks:UserWarning",  # from Captum
 ]
 

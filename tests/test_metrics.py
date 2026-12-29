@@ -872,6 +872,16 @@ def test_metrics_use_the_log_odds_of_the_model_itself(X):
     np.testing.assert_allclose(result.loc["t"], [0, 1], atol=1e-6)
 
 
+@pytest.mark.parametrize("metric", ALL)
+def test_several_outputs_are_reported(X, metric):
+    def model(X):
+        return np.column_stack([X[:, 0], 100 * X[:, 1]])
+
+    with pytest.warns(UserWarning, match="returns 2 numbers .* for the metrics, the function lambda X") as record:
+        metric(model, {"t": TExplainer(model, X)}, X)
+    assert [warning.filename for warning in record] == [__file__]
+
+
 def test_metrics_need_the_probabilities_of_all_classes(X):
     class Model:
         classes_ = np.array([0, 1])

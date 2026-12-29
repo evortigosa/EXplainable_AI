@@ -526,6 +526,20 @@ def test_binary_columns_need_not_be_listed(uniform, share):
     np.testing.assert_allclose(listed.values, not_listed.values, atol=1e-12)
 
 
+@pytest.mark.parametrize("number", [0, 1, 7])
+def test_a_single_category(uniform, number):
+    """The model is not asked about other categories, which do not exist."""
+    data = np.column_stack([uniform[:, 0], np.full(200, number)])
+    names = {number: "Lyon"}
+
+    def model(X):
+        return X[:, 0] ** 2 + [len(names[n]) for n in X[:, 1]]
+
+    explanation = TExplainer(model, data, categorical_features=[[1]])(data[:5])
+    assert (explanation.values[:, 1] == 0).all()
+    np.testing.assert_allclose(explanation.reconstruction, model(data[:5]))
+
+
 def test_categorical_features_by_position():
     """Also if the names of the columns have two levels, and the positions are from numpy."""
     X, y = make_categorical(50, random_state=0)
@@ -645,8 +659,9 @@ def test_models_that_rule_out_a_class_are_explained_in_probabilities():
 def test_neighbors_weighted_by_distance_are_explained_in_probabilities():
     X, y = make_classification(500, 20, random_state=0)
     model = KNeighborsClassifier(weights="distance").fit(X, y)
+    X = X + 1e-7  # close to the known rows, but not equal
     p = model.predict_proba(X)
-    assert (p == 0).any() and p[p > 0].min() < 1e-6  # tiny votes, because the distance to itself is not exactly 0
+    assert (p == 0).any() and p[p > 0].min() < 1e-6  # tiny votes
     assert not TExplainer(model, X).log_odds
 
 
@@ -1210,7 +1225,8 @@ def test_background_rows_limit_the_number_of_predictions(uniform):
         assert sum(calls) == 200 + n_values * used
         calls.clear()
         assert np.isfinite(explainer(data[:5]).values).all()
-        assert sum(calls) == 5 * (1 + 2 * 3 + 4 + 3)  # further values, if there are more than two
+        # Five known rows, and further values, if there are more than two.
+        assert sum(calls) == 5 + 5 * (1 + 2 * 3 + 4 + 3)
     with pytest.raises(ValueError, match="background_rows must be positive"):
         TExplainer(model, uniform, background_rows=0)
     with pytest.raises(ValueError, match="further_values must not be negative"):
@@ -1220,7 +1236,7 @@ def test_background_rows_limit_the_number_of_predictions(uniform):
         explainer = TExplainer(model, data, attribution=attribution)
         assert sum(calls) == 200
         explainer(data[:5])
-        assert sum(calls) == 200 + 5 * (1 + 2 * 3)
+        assert sum(calls) == 200 + 5 + 5 * (1 + 2 * 3)
 
 
 def test_attributions_are_exact_if_features_interact_in_pairs_and_all_values_are_tried():
@@ -1523,7 +1539,7 @@ def test_rare_codes_are_not_combined_with_other_instances(uniform):
     assert max(seen) == 999  # how the predictions for average rows change
     seen.clear()
     explainer(data[4:])
-    assert max(seen) == 3
+    assert max(seen[1:]) == 3  # the first call also predicts known rows as they are
 
 
 def test_rare_values_of_binary_features(uniform):
@@ -1792,3 +1808,162 @@ def test_unsupported_models(split):
         TExplainer(lambda X: np.zeros(3), X_train)
     with pytest.raises(ValueError, match="non-finite"):
         TExplainer(lambda X: np.where(np.arange(len(X)) == 5, np.inf, 0), X_train)
+
+
+def test_a_changed_model_is_reported(split):
+    X_train, X_test, _ = split
+    model = RandomForestRegressor(20, random_state=0).fit(X_train[:80], X_train["core_1"][:80])
+    explainer = TExplainer(model, X_train)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(X_test)
+    model.fit(X_train[80:], X_train["core_1"][80:])
+    with pytest.warns(UserWarning, match="create a new explainer") as record:
+        explainer(X_test)
+    assert record[0].filename == __file__
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        TExplainer(model, X_train)(X_test)
+
+
+@pytest.mark.parametrize("attribution", ["symmetric", "taylor"])
+def test_any_change_of_any_output_is_reported(uniform, attribution):
+    """Also if it only lowers one of several outputs, which have other units, for the last rows."""
+    change, data = np.zeros(1), uniform[uniform[:, 0].argsort()]
+    data[0, 1] = 1e4  # an outlier, which is predicted as it is
+
+    def model(X):
+        return np.column_stack([1e6 * X[:, 0], X[:, 1] - change * (X[:, 0] > 0.7)])
+
+    explainer = TExplainer(model, data, attribution=attribution)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(data[50:60], target=0)
+    change[0] = 200
+    with pytest.warns(UserWarning, match="no longer returns"):
+        explainer(data[50:60], target=0)
+
+
+def test_a_model_with_another_number_of_classes_is_reported(uniform):
+    labels = np.arange(200) % 2
+    model = LogisticRegression().fit(uniform, labels)
+    explainer = TExplainer(model, uniform)
+    model.fit(uniform, np.arange(200) % 3)
+    with pytest.warns(UserWarning, match="create a new explainer"):
+        explainer(uniform[:5], target=0)
+
+
+@pytest.mark.parametrize("attribution", ["symmetric", "taylor", "gradient"])
+@pytest.mark.parametrize("noise, is_reported", [(1e-5, False), (0.003, True)])
+def test_random_predictions_are_reported(uniform, attribution, noise, is_reported):
+    """As from a network in training mode. Rounding errors do not count."""
+    random = np.random.default_rng(0)
+    explainer = TExplainer(lambda X: X[:, 0] + noise * random.normal(size=len(X)), uniform, attribution=attribution)
+    with warnings.catch_warnings(record=True) as caught:
+        warnings.simplefilter("always")
+        explainer(uniform[:20])
+    assert any("module.eval()" in str(warning.message) for warning in caught) == is_reported
+
+
+@pytest.mark.parametrize("n_rows", [1, 4, 5, 50])
+@pytest.mark.parametrize("factor", [-100, 100])
+def test_rows_in_another_form_are_reported(uniform, n_rows, factor):
+    data = pd.DataFrame(uniform * [1, 1, 10_000], columns=["age", "size", "price"])
+    explainer = TExplainer(lambda X: X.sum(axis=1), data)
+    rows = data[:n_rows]
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(rows)
+    with pytest.warns(UserWarning, match="Most of the explained values of 'size' are beyond") as record:
+        explainer(rows.assign(size=(rows["size"] + 1) * factor))
+    assert record[0].filename == __file__
+
+
+def test_unusual_rows_are_not_reported_as_rows_in_another_form(uniform):
+    """A single row with a rare category or a value just beyond the data, or a few among many."""
+    data = np.column_stack([uniform, np.zeros(200)])
+    data[:4, 1] = -999  # a code for missing values
+    explainer = TExplainer(lambda X: X.sum(axis=1), data)
+    rows, beyond = data[:20].copy(), np.tile([1.2, 0.5, 0.5, 1], (5, 1))
+    rows[:10, 0] = 50
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(beyond[:1])
+        explainer(beyond[:4])
+        explainer(data[:4])
+        explainer(rows)
+    rows[10, 0] = 50
+    for reported in (beyond, rows, beyond[:1] + [1, 0, 0, 0]):
+        with pytest.warns(UserWarning, match="Most of the explained values of 'x0'"):
+            explainer(reported)
+
+
+@pytest.mark.parametrize("n_background, n_rows", [(1, 5), (2, 1), (20, 5)])
+def test_a_few_background_rows_do_not_tell_what_is_usual(n_background, n_rows):
+    data = np.random.default_rng(0).normal(size=(200, 20))
+    explainer = TExplainer(lambda X: X.sum(axis=1), data[:n_background])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        for start in range(100, 200, n_rows):
+            explainer(data[start : start + n_rows])
+
+
+def test_a_feature_range_tells_which_values_are_usual(uniform):
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        TExplainer(lambda X: X.sum(axis=1), uniform / 2, feature_range=(0, 1))(uniform[uniform[:, 0] > 0.6])
+
+
+def test_rounding_errors_are_no_change_if_the_only_background_row_has_an_output_of_0(uniform):
+    random = np.random.default_rng(0)
+    explainer = TExplainer(lambda X: X[:, 0] - uniform[0, 0] + 1e-17 * random.normal(size=len(X)), uniform[:1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(uniform[:5])
+
+
+def test_rows_in_another_form_with_hundreds_of_features(uniform):
+    """Only some of the names are listed. A single feature can be beyond the data by chance."""
+    data = np.tile(uniform, 100)
+    data[:4, 0] = -999  # the distance to this code is no measure for the others
+    explainer, unusual = TExplainer(lambda X: X.sum(axis=1), data, attribution="gradient"), data[10:30].copy()
+    unusual[:, 7] = 50
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(unusual[:1])
+    with pytest.warns(UserWarning, match="of 'x7' are beyond"):
+        explainer(unusual)
+    with pytest.warns(UserWarning, match="of 'x0', 'x1', 'x2', 'x3', 'x4' and 295 others are beyond"):
+        explainer(data[10:11] + 100)
+
+
+def test_only_single_columns_with_one_binary_value_are_no_categories():
+    data = np.column_stack([np.ones(50), np.zeros(50), np.full(50, 7), np.zeros(50), np.resize([0, 1], 50)])
+    space = FeatureSpace(data, [[0, 1], [2], [3], [4]])
+    assert [columns.tolist() for columns, _ in space.groups] == [[0, 1], [4]] and space.codes == [2]
+
+
+def test_probabilities_of_several_labels_are_not_reported_as_quantities(uniform):
+    class Model:
+        classes_ = np.arange(3)
+
+        def predict_proba(self, X):
+            return X  # they do not add up to 1
+
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        TExplainer(Model(), uniform, log_odds=False)(uniform[:5])
+        TExplainer(lambda X: np.round(X / X.sum(axis=1, keepdims=True), 3), uniform)(uniform[:50])
+
+
+def test_several_outputs_without_a_target_are_reported(split, mlp):
+    X_train, X_test, _ = split
+    explainer = TExplainer(lambda X: np.column_stack([X["core_1"], X["core_2"] * 100]), X_train)
+    with pytest.warns(UserWarning, match=r"returns 2 numbers .* e\.g\. target=0") as record:
+        explainer(X_test)
+    assert record[0].filename == __file__
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(X_test, target=1)
+        TExplainer(mlp.predict_proba, X_train)(X_test)
+        TExplainer(mlp.predict_proba, X_train, log_odds=True)(X_test)

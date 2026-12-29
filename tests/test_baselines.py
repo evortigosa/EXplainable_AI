@@ -99,7 +99,7 @@ def test_shap_values_add_up(split, tree):
     X_train, X_test, y_train = split
     model = RandomForestClassifier(10, max_depth=4, random_state=0).fit(X_train, y_train)
     target = model.predict(X_test)
-    explanation = baselines.shap_explainer(model, X_train.iloc[:50], tree=tree)(X_test, target)
+    explanation = baselines.shap_explainer(model, X_train.iloc[:50], tree=tree, log_odds=False)(X_test, target)
     np.testing.assert_allclose(explanation.predictions, model.predict_proba(X_test).max(axis=1))
     np.testing.assert_allclose(explanation.reconstruction, explanation.predictions, atol=1e-6)
 
@@ -397,6 +397,16 @@ def test_shap_explainers_do_not_share_random_numbers():
     np.testing.assert_array_equal(first, alone)
     assert np.abs(second - first).max() > 1e-6
     assert np.abs(values(one) - first).max() > 1e-6  # repeated runs still differ
+
+
+def test_the_seed_determines_the_rows_that_shap_compares_with():
+    shap = pytest.importorskip("shap")
+    X = np.random.default_rng(0).random((300, 3))
+    first, again, other = (
+        baselines.shap_explainer(lambda X: X.prod(axis=1), X, seed=seed)(X[:5]).base_values[0] for seed in (0, 0, 1)
+    )
+    assert first == again != other
+    assert first == pytest.approx(shap.sample(X, 100).prod(axis=1).mean())  # what SHAP does by default
 
 
 @pytest.mark.parametrize("n_features, is_exact", [(10, True), (12, False)])
