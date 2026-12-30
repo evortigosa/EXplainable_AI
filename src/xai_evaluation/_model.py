@@ -38,6 +38,7 @@ class ModelAdapter:
 
     def __init__(self, model: Any, features: Features | None = None, batch_size: int = 10_000) -> None:
         self.classes: np.ndarray | None = None
+        self._model = model
         self.batch_size = batch_size
         self.log_odds = False
         self.limits: tuple[Any, Any] = (-np.inf, np.inf)
@@ -74,10 +75,13 @@ class ModelAdapter:
         else:
             raise TypeError("model must have predict_proba or predict, or be callable")
 
-        # An estimator fitted on plain arrays warns when it receives column names.
-        fitted_without_names = hasattr(model, "n_features_in_") and not hasattr(model, "feature_names_in_")
-        with_names = features is not None and features.columns is not None and not fitted_without_names
-        self._features = features if with_names else None
+        self._features = features
+        # An estimator that was fitted with plain arrays warns when it receives column names, unless these are numbers.
+        # CatBoost has its names in another attribute than scikit-learn, which a search does not have.
+        has_names = features is not None and any(isinstance(name, str) for name in features.names)
+        fitted = getattr(model, "best_estimator_", model)
+        knows_names = hasattr(fitted, "feature_names_in_") or hasattr(fitted, "feature_names_")
+        self._as_array = hasattr(model, "n_features_in_") and has_names and not knows_names
 
     @property
     def output(self) -> str:
@@ -96,8 +100,12 @@ class ModelAdapter:
 
     def _call(self, function: Any, X: np.ndarray, copy: bool = True) -> np.ndarray:
         """Call the model, or one of its methods, in batches, and return one row of outputs per instance."""
-        batches = [X[i : i + self.batch_size] for i in range(0, len(X), self.batch_size)]
+        parts = None if self._features is None else self._features.parts_with_same_types(X)
+        tables = [X] if parts is None else [X[part] for part in parts]
+        batches = [x[i : i + self.batch_size] for x in tables for i in range(0, len(x), self.batch_size)]
         outputs = np.concatenate([self._call_once(function, batch.copy() if copy else batch) for batch in batches])
+        if parts is not None:
+            outputs = outputs[np.concatenate(parts).argsort()]
         if not self._returns_floats:
             raise TypeError(
                 "the model returns whole numbers. If they are labels, as those of classifiers, outlier detectors and "
@@ -107,7 +115,7 @@ class ModelAdapter:
         return outputs
 
     def _call_once(self, function: Any, X: np.ndarray) -> np.ndarray:
-        result = np.asarray(function(X if self._features is None else self._features.frame(X)))
+        result = np.asarray(function(X if self._features is None else self._features.original(X, self._as_array)))
         self._in_32_bits |= result.dtype == np.float32
         # A list of numbers can be whole by chance for a few rows, so that a single float is enough.
         whole = bool, int, np.bool_, np.integer
@@ -126,7 +134,8 @@ class ModelAdapter:
         if outputs.ndim != 2 or len(outputs) != len(X):
             raise ValueError(f"the model returned shape {outputs.shape} for {len(X)} instances")
         if not np.isfinite(outputs).all():
-            raise ValueError("the model returned non-finite predictions")
+            advice = ". If it does not accept missing values, fill them in first" if np.isnan(X).any() else ""
+            raise ValueError(f"the model returned non-finite predictions{advice}")
         return outputs
 
     def choose_output(self, X: np.ndarray, log_odds: bool | None = None) -> np.ndarray:
@@ -138,10 +147,13 @@ class ModelAdapter:
 
     def has_log_odds(self, X: np.ndarray, p: np.ndarray) -> bool:
         """
-        Whether log-odds are finite, judging from the probabilities ``p`` of the rows of ``X``.
-        A probability of 0 usually means that the model counts votes, like a random forest. If the model returns its own
-        log-odds or other probabilities are tiny, however, the 0 is only the result of rounding.
+        Whether log-odds are finite, judging from the model and the probabilities ``p`` of the rows of ``X``.
+        They are not if the model is known to count votes, like a random forest, even if no row has a probability of 0.
+        For other models, a 0 usually means the same. If the model returns its own log-odds or other probabilities are
+        tiny, however, the 0 is only the result of rounding.
         """
+        if _counts_votes(self._model):
+            return False
         if (p > 0).all() or self._own_log_odds(X, p) is not None:
             return True
         # Votes that are weighted by distance can be as small as 1e-8. Differences from 1 in 32 bits are at least 6e-8.
@@ -236,3 +248,32 @@ class ModelAdapter:
     def labels(self, index: np.ndarray) -> np.ndarray:
         """Translate output columns back to class labels."""
         return index if self.classes is None else self.classes[index]
+
+
+def _counts_votes(model: Any) -> bool:
+    """
+    Whether the probabilities of a classifier are shares of votes or rows, as those of forests, trees and neighbors.
+    They can be exactly 0, but a sample of rows does not always show it. In a pipeline or a search, for example, the
+    model inside that returns the probabilities decides. An average of several models is only 0 if all of them return 0,
+    so it counts votes if all of them do. Isotonic calibration returns shares of rows with similar scores, whatever the
+    model. Other calibration changes the votes of a model, but not their nature.
+    """
+    # Only classes of scikit-learn, whose attributes are known. Those of other libraries are often derived from them.
+    names = {c.__name__ for c in type(model).__mro__ if c.__module__.startswith("sklearn.")}
+    if names & {"ForestClassifier", "DecisionTreeClassifier", "KNeighborsClassifier", "RadiusNeighborsClassifier"}:
+        return True
+    if names & {"BaggingClassifier", "VotingClassifier", "OneVsRestClassifier"}:  # members without probabilities vote
+        return all(not hasattr(member, "predict_proba") or _counts_votes(member) for member in model.estimators_)
+    if "CalibratedClassifierCV" in names:
+        return model.method == "isotonic" or _counts_votes(model.calibrated_classifiers_[0].estimator)
+    if "Pipeline" in names:
+        return _counts_votes(model.steps[-1][1])
+    for name, inside in (
+        ("BaseSearchCV", "best_estimator_"), ("StackingClassifier", "final_estimator_"), ("RFE", "estimator_"),
+        ("BaseThresholdClassifier", "estimator_"), ("FrozenEstimator", "estimator"),
+        # the second name up to version 1.5
+        ("SelfTrainingClassifier", "estimator_" if hasattr(model, "estimator_") else "base_estimator_"),
+    ):
+        if name in names:
+            return _counts_votes(getattr(model, inside))
+    return False

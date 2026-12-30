@@ -10,7 +10,7 @@ import pytest
 from scipy.special import expit, softmax
 from sklearn.ensemble import BaggingClassifier
 from sklearn.linear_model import LogisticRegression
-from sklearn.tree import DecisionTreeRegressor
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from texplainer import TExplainer
 from xai_evaluation import metrics
@@ -361,6 +361,13 @@ def test_unit_of_ros_does_not_depend_on_the_instances():
     assert more == pytest.approx(few, rel=0.05)
 
 
+def test_ros_uses_probabilities_for_models_that_count_votes(X):
+    model = DecisionTreeClassifier(max_depth=1).fit(X, X[:, 0] + np.random.default_rng(0).normal(size=len(X)) > 0.5)
+    assert (model.predict_proba(X) > 0).all()
+    evaluation = metrics._Evaluation(model, {}, X[:5], X)
+    np.testing.assert_allclose(evaluation.informative_outputs(X), model.predict_proba(X)[:, 1:])
+
+
 def test_ros_uses_all_classes(X):
     class Model:
         def __init__(self, order):
@@ -602,7 +609,58 @@ def test_consistency_compares_within_a_class():
         metrics.consistency(classifier, explainers, X[:1])
 
 
+# Agreement
+
+
+def test_distance_is_relative_to_the_reference(X):
+    explainers = {"same": always(3, -1), "zeros": always(0, 0), "half": always(1.5, -0.5), "opposite": always(-3, 1)}
+    result = metrics.agreement(linear, explainers, X, always(3, -1))
+    np.testing.assert_allclose(result["distance"], [0, 1, 0.5, 2])
+    twice = metrics.agreement(linear, explainers, X, always(6, -2))
+    np.testing.assert_allclose(twice["distance"], [0.5, 1, 0.75, 1.5])
+    with pytest.raises(TypeError, match="reference must be an explainer"):
+        metrics.agreement(linear, explainers, X, X)
+
+
+def test_distance_by_definition(X):
+    values, reference = np.random.default_rng(0).normal(size=(2, *X.shape))
+    values[3], reference[3:5] = 0, 0  # nothing is attributed to any feature by both, or only by the reference
+    arrays = {"a": lambda X, target: values}
+    each = metrics.agreement(linear, arrays, X, lambda X, target: reference, per_instance=True)["a", "distance"]
+    expected = [sum(abs(v - r)) / sum(abs(r)) for v, r in zip(values[5:], reference[5:], strict=True)]
+    np.testing.assert_allclose(each[5:], expected)
+    assert each[3:5].tolist() == [0, np.inf]
+    result = metrics.agreement(linear, arrays, X, lambda X, target: reference)
+    assert result.loc["a", "distance"] == pytest.approx(np.median(each))
+
+
+def test_columns_of_a_category_agree_if_their_sums_do():
+    X = np.column_stack([np.eye(3)[np.arange(30) % 3], np.arange(30)])
+    explainers, reference = {"a": always(5, -4, -1, 2)}, always(-1, 0, 1, 1)
+    model, categories = lambda X: X[:, 3], {"categorical_features": [[0, 1, 2]]}
+    assert metrics.agreement(model, explainers, X, reference).loc["a", "distance"] == 13 / 3
+    assert metrics.agreement(model, explainers, X, reference, **categories).loc["a", "distance"] == 1
+
+
+def test_explanations_of_two_models_can_be_compared(X):
+    def before(X):
+        return X @ [3.0, 2.0]
+
+    with pytest.warns(UserWarning, match="^the reference explains another class, model or output") as record:
+        result = metrics.agreement(linear, {"now": TExplainer(linear, X)}, X, TExplainer(before, X))
+    assert [warning.filename for warning in record] == [__file__]
+    position = np.abs(X - X.mean(axis=0))
+    assert result.loc["now", "distance"] == pytest.approx(np.median(position[:, 1] / (position @ [3, 2])))
+
+
 # All metrics
+
+
+def agreement(model, explainers, X, **options):
+    """Agreement with the first explainer."""
+    reference = next(iter(explainers.values())) if isinstance(explainers, dict) else explainers
+    return metrics.agreement(model, explainers, X, reference, **options)
+
 
 ALL = (
     metrics.prediction_gap,
@@ -610,6 +668,7 @@ ALL = (
     metrics.local_accuracy,
     metrics.stability,
     metrics.consistency,
+    agreement,
 )
 
 
@@ -633,7 +692,7 @@ def test_data_frames(split, mlp, metric):
     repeated = X_test.set_axis([0] * len(X_test))
     pd.testing.assert_series_equal(metric(mlp, explainers, repeated).loc["t"], result.loc["t"])
     for measure in result.columns:
-        summary = "median" if measure in ("ris", "ros") else "mean"
+        summary = "median" if measure in ("ris", "ros", "distance") else "mean"
         assert each["t", measure].agg(summary) == pytest.approx(result.loc["t", measure])
 
 
@@ -767,7 +826,7 @@ def test_explainers_need_names(X, metric):
         metric(linear, TExplainer(linear, X), X)
 
 
-@pytest.mark.parametrize("metric", [m for m in ALL if m is not metrics.local_accuracy])
+@pytest.mark.parametrize("metric", [m for m in ALL if m not in (metrics.local_accuracy, agreement)])
 def test_invalid_explanations_are_reported(X, metric):
     with pytest.raises(ValueError, match=r"narrow should return attributions of shape \(200, 2\)"):
         metric(linear, {"narrow": lambda X, target: X[:, :1]}, X)
@@ -779,6 +838,7 @@ def test_invalid_explanations_are_reported(X, metric):
         metric(linear, {"typo": lambda X, target: replace(TExplainer(linear, X)(X), output="log_odds")}, X)
 
 
+@pytest.mark.filterwarnings("ignore:the reference explains another class")
 @pytest.mark.parametrize("metric", ALL)
 def test_explanations_of_something_else_are_reported(split, mlp, metric):
     X_train, X_test, _ = split

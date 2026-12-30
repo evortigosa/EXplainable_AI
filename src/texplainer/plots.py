@@ -6,6 +6,7 @@ import warnings
 from typing import TYPE_CHECKING
 
 import numpy as np
+import pandas as pd
 
 from xai_evaluation import Explanation
 
@@ -27,8 +28,9 @@ def waterfall(explanation: Explanation, row: int = 0, *, max_display: int = 10) 
         raise ValueError(
             "these attributions are slopes and do not add up; explain with the default attribution instead"
         )
-    figure = plt.figure()
-    shap.plots.waterfall(explanation.to_shap()[row], max_display=max_display, show=False)
+    figure, explained = plt.figure(), explanation.to_shap()[row]
+    explained.data = np.where(pd.isna(explained.data), "missing", explained.data.astype(object))
+    shap.plots.waterfall(explained, max_display=max_display, show=False)
     axes = figure.axes[0]
     label = f"Effects on the {_explained_output(explanation[row])}"
     total, prediction = (f"{x[row]:.3f}" for x in (explanation.reconstruction, explanation.predictions))

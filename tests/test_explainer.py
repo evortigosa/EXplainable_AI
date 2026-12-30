@@ -5,21 +5,41 @@ import tracemalloc
 import warnings
 from functools import partial
 from itertools import permutations, product
+from types import SimpleNamespace
 
 import numpy as np
 import pandas as pd
 import pytest
+import sklearn
 from scipy.sparse import csr_matrix
 from scipy.special import expit, log_expit, logsumexp, softmax
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.cluster import KMeans
 from sklearn.compose import ColumnTransformer
 from sklearn.datasets import load_breast_cancer, load_diabetes, load_iris, load_wine, make_classification
-from sklearn.ensemble import BaggingClassifier, IsolationForest, RandomForestClassifier, RandomForestRegressor
+from sklearn.ensemble import (
+    AdaBoostClassifier,
+    BaggingClassifier,
+    ExtraTreesClassifier,
+    GradientBoostingClassifier,
+    GradientBoostingRegressor,
+    IsolationForest,
+    RandomForestClassifier,
+    RandomForestRegressor,
+    StackingClassifier,
+    VotingClassifier,
+)
+from sklearn.feature_selection import RFE
 from sklearn.linear_model import LinearRegression, LogisticRegression, RidgeClassifier
-from sklearn.neighbors import KNeighborsClassifier
+from sklearn.model_selection import GridSearchCV
+from sklearn.multiclass import OneVsRestClassifier
+from sklearn.neighbors import KNeighborsClassifier, RadiusNeighborsClassifier
+from sklearn.neural_network import MLPClassifier, MLPRegressor
 from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import OneHotEncoder, StandardScaler
-from sklearn.tree import DecisionTreeRegressor
+from sklearn.semi_supervised import SelfTrainingClassifier
+from sklearn.svm import LinearSVC
+from sklearn.tree import DecisionTreeClassifier, DecisionTreeRegressor
 
 from texplainer import TExplainer
 from texplainer._differences import FiniteDifferences, _observed_window, representative_rows, typical_values
@@ -67,7 +87,7 @@ def test_slope_is_the_average_derivative_inside_the_bounds(uniform):
     step, x = 0.2, np.array([0.0, 0.1, 0.5, 1.0])
     low, high = np.maximum(x - step, 0), np.minimum(x + step, 1)
     median = np.sort(uniform[:, 0])[99]
-    for attribution in ("gradient", "gradient_x_input", "taylor", "symmetric"):
+    for attribution in ("gradient", "taylor", "symmetric"):
         explainer = TExplainer(model, uniform, attribution=attribution, step=step, feature_range=(0, 1))
         slopes = explainer(np.column_stack([x, x, x])).gradients
         if attribution in ("taylor", "symmetric"):  # the way to the median is part of the window
@@ -143,6 +163,7 @@ def test_order_and_names_of_columns_and_rows_do_not_matter(model):
         np.testing.assert_allclose(explainer(rows.to_numpy()[:, order]).values, values[:, order], atol=1e-9)
 
 
+@pytest.mark.filterwarnings("ignore:These attributions can be far off")
 @pytest.mark.parametrize("weight", [1, 0.3])
 def test_order_does_not_matter_in_balanced_data(weight):
     """There, neither the predictions nor the correlations of the features with them tell many rows apart."""
@@ -155,6 +176,60 @@ def test_order_does_not_matter_in_balanced_data(weight):
     for seed in range(3):
         shuffled = data.sample(frac=1, random_state=seed).sample(frac=1, axis=1, random_state=seed)
         pd.testing.assert_frame_equal(TExplainer(model, shuffled)(data[:20]).to_frame()[data.columns], expected)
+    # Nor does the sign: half of the outputs are above the average, and half of them below.
+    pd.testing.assert_frame_equal(-TExplainer(lambda X: -model(X), data)(data[:20]).to_frame(), expected)
+
+
+class Renumbered:
+    """The same classifier with its classes in another order."""
+
+    def __init__(self, model, order):
+        self.model, self.order, self.classes_ = model, list(order), model.classes_[list(order)]
+
+    def predict_proba(self, X):
+        return self.model.predict_proba(X)[:, self.order]
+
+
+@pytest.mark.filterwarnings("ignore:Stochastic Optimizer")
+@pytest.mark.parametrize("n_classes", [2, 3])
+@pytest.mark.parametrize(
+    "model",
+    [
+        make_pipeline(StandardScaler(), MLPClassifier(hidden_layer_sizes=16, max_iter=100, random_state=0)),
+        GradientBoostingClassifier(n_estimators=20, random_state=0),
+        DecisionTreeClassifier(max_depth=2, random_state=0),  # with few different predictions
+    ],
+)
+def test_order_of_the_classes_does_not_matter(model, n_classes):
+    X, y = load_wine(return_X_y=True)
+    X, names = X[y < n_classes], np.array(["dry", "sweet", "bitter"])[:n_classes]
+    model.fit(X, names[y[y < n_classes]])
+    expected = TExplainer(Renumbered(model, range(n_classes)), X)
+    for order in permutations(range(n_classes)):
+        explainer = TExplainer(Renumbered(model, order), X)
+        for target in (None, *names):
+            explanation = explainer(X[::9], target)
+            np.testing.assert_array_equal(explanation.targets, expected(X[::9], target).targets)
+            np.testing.assert_allclose(explanation.values, expected(X[::9], target).values, atol=1e-9)
+        if n_classes == 2:
+            np.testing.assert_allclose(explainer(X[::9], "dry").values, -explainer(X[::9], "sweet").values, atol=1e-9)
+
+
+@pytest.mark.filterwarnings("ignore:Stochastic Optimizer")
+@pytest.mark.parametrize(
+    "model",
+    [
+        make_pipeline(StandardScaler(), MLPRegressor(hidden_layer_sizes=16, max_iter=100, random_state=0)),
+        GradientBoostingRegressor(n_estimators=20, random_state=0),
+        DecisionTreeRegressor(max_depth=2, random_state=0),
+    ],
+)
+def test_the_sign_of_the_output_does_not_matter(model):
+    X, y = load_diabetes(return_X_y=True)
+    model.fit(X, y / 100)
+    expected = TExplainer(model.predict, X)(X[::20]).values
+    for f, sign in ((lambda X: -model.predict(X), -1), (lambda X: 5 - model.predict(X), -1)):
+        np.testing.assert_allclose(TExplainer(f, X)(X[::20]).values, sign * expected, atol=1e-9)
 
 
 def test_memory_is_limited():
@@ -167,7 +242,7 @@ def test_memory_is_limited():
         tracemalloc.stop()
 
 
-@pytest.mark.parametrize("attribution", ["symmetric", "taylor", "gradient", "gradient_x_input"])
+@pytest.mark.parametrize("attribution", ["symmetric", "taylor", "gradient"])
 def test_units_do_not_matter(split, mlp, attribution):
     X_train, X_test, _ = split
     scale, shift = np.array([10.0, 200.0, 0.5, 3.0]), np.array([5.0, -100.0, 2.0, 0.0])
@@ -183,7 +258,7 @@ def test_units_do_not_matter(split, mlp, attribution):
 def test_attributions_follow_from_the_slopes(split, mlp):
     X_train, X_test, _ = split
     x = X_test.to_numpy()
-    factors = {"taylor": x - X_train.mean().to_numpy(), "gradient": 1, "gradient_x_input": x}  # all range from 0 to 1
+    factors = {"taylor": x - X_train.mean().to_numpy(), "gradient": 1}  # all features range from 0 to 1
     for attribution, factor in factors.items():
         explanation = TExplainer(mlp, X_train, attribution=attribution)(X_test)
         np.testing.assert_allclose(explanation.values, explanation.gradients * factor)
@@ -385,6 +460,7 @@ def test_attributions_consist_of_two_effects_and_a_share_of_the_remainder(n_colu
     assert np.abs(remainder).max() > 0.2
 
 
+@pytest.mark.filterwarnings("ignore:These attributions can be far off")
 def test_remainders_are_divided_like_shapley_values():
     """If several features only have an effect together, each of them counts the same. All others keep their effect."""
     data = np.array([(*c, *c[:2]) for c in product([0.0, 0.0, 0.0, 1.0], repeat=3)])
@@ -431,15 +507,17 @@ def test_without_effects_of_single_features_there_is_no_division(uniform):
         return 1.0 * (X.sum(axis=1) >= 2) + 1e-17 * X[:, 0]
 
     explainer = TExplainer(model, np.zeros((1, 4)))
-    with pytest.warns(UserWarning, match="can be far off, because the effects of single features") as warned:
+    with pytest.warns(UserWarning) as warned:
         explanation = explainer(np.ones((1, 4)))
-    assert warned[0].filename == __file__
+    assert [warning.filename for warning in warned] == [__file__] * 2
+    assert "can be far off, because the effects of single features" in str(warned[0].message)
+    assert "do not add up" in str(warned[1].message)
     np.testing.assert_allclose(explanation.values, 0, atol=1e-12)
     np.testing.assert_allclose(explanation.remainder, 1)
     np.testing.assert_allclose(explanation.reconstruction, 0, atol=1e-12)
 
 
-@pytest.mark.parametrize("weight, expected", [(0.9, []), (1.1, [UserWarning])])
+@pytest.mark.parametrize("weight, expected", [(0.32, []), (0.35, [UserWarning])])
 def test_large_remainders_are_reported(weight, expected):
     # The last four features only have an effect together: the mean is half of it for each, twice as much in total.
     explainer = TExplainer(lambda X: X[:, 0] + weight * X[:, 1:].prod(axis=1), np.zeros((1, 5)))
@@ -447,7 +525,7 @@ def test_large_remainders_are_reported(weight, expected):
         warnings.simplefilter("always")
         explanation = explainer(np.ones((1, 5)))
     share = np.abs(explanation.remainder).sum() / np.abs(explanation.values).sum()
-    assert (0.47 < share < 0.5 or 0.5 < share < 0.53) and (share > 0.5) == bool(expected)
+    assert (0.24 < share < 0.25 or 0.25 < share < 0.26) and (share > 0.25) == bool(expected)
     assert [w.category for w in caught] == expected
 
 
@@ -456,6 +534,34 @@ def test_large_remainders_are_reported(weight, expected):
 def test_rounding_errors_are_no_remainder(uniform, dtype):
     explanation = TExplainer(lambda X: np.full(len(X), 1000 / 3, dtype=dtype), uniform)(uniform[:5])
     np.testing.assert_allclose(explanation.values, 0, atol=1e-4)
+
+
+@pytest.mark.parametrize("offset", [0, 1000])
+def test_attributions_that_do_not_add_up_are_reported(offset):
+    """Even if only a little is missing. It is usual for a Taylor expansion, and slopes are not meant to add up."""
+
+    def model(X):  # any two of the first four features are enough for the first effect
+        return 0.01 * (X[:, :4].sum(axis=1) >= 2) + X[:, 4] + offset
+
+    data, rows = np.zeros((1, 5)), np.array([[0, 0, 0, 1, 1], [1, 1, 1, 1, 1], [1, 1, 1, 1, 0.0]])
+    explainer = TExplainer(model, data)
+    with pytest.warns(UserWarning, match="^The attributions of 2 of 3 instances do not add up to") as record:
+        explanation = explainer(rows)
+    assert [warning.filename for warning in record] == [__file__]
+    np.testing.assert_allclose(explanation.predictions - explanation.reconstruction, [0, 0.01, 0.01], atol=1e-9)
+    np.testing.assert_allclose(explanation.remainder, [0, 0.01, 0.01], atol=1e-9)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(rows[:1])
+        for attribution in ("taylor", "gradient"):
+            TExplainer(model, data, attribution=attribution)(rows)
+
+
+@pytest.mark.filterwarnings("error")
+def test_rounding_errors_of_the_sum_are_not_reported():
+    """Not even if a prediction and the average are exactly 0, as many are here."""
+    data = np.array(list(product([-1.0, 1.0], repeat=5)))
+    TExplainer(lambda X: X[:, :3].prod(axis=1) + X[:, 3] * X[:, 4], data)(data)
 
 
 @pytest.mark.filterwarnings("ignore:These attributions can be far off")
@@ -478,8 +584,10 @@ def test_all_categories_with_a_number_are_measured(n_categories, n_rows):
     np.testing.assert_allclose(listed(rows).values, expected, atol=1e-9)
     np.testing.assert_allclose(listed(rows).remainder, 0, atol=1e-9)
     assert np.abs(TExplainer(model, data, background_rows=5)(rows).remainder).max() > 0.5
-    with pytest.raises(ValueError, match=r"^1 of 2 rows have a category in 'x0' that does not .* at position 1"):
-        listed([rows[0], [n_categories, 0]])
+    # A category that the data do not have is not mistaken for something between two others.
+    new = np.array([[n_categories, 0.5]])
+    expected = of_category(new)[0] - of_category(data).mean(), 0.5 - data[:, 1].mean()
+    np.testing.assert_allclose(listed(new).values, [expected], atol=1e-9)
 
 
 @pytest.mark.parametrize("batch_size", [7, 10_000])
@@ -526,6 +634,35 @@ def test_binary_columns_need_not_be_listed(uniform, share):
     np.testing.assert_allclose(listed.values, not_listed.values, atol=1e-12)
 
 
+def test_new_categories_of_binary_columns(uniform):
+    """A third category and a missing one can occur later. The features interact in pairs, so that all is exact."""
+    data, effects = np.column_stack([uniform[:, 0].round(1), np.arange(200) % 2]), {0: 1.0, 1: 3.0, 2: -5.0}
+
+    def model(X):
+        return X[:, 0] * [effects.get(category, 9.0) for category in X[:, 1]]
+
+    rows = np.array([[0.5, 2], [0.7, np.nan], [0.1, 1]])
+    for listed in ([[1]], []):
+        explanation = TExplainer(model, data, categorical_features=listed, background_rows=200)(rows)
+        np.testing.assert_allclose(explanation.values, shapley_values(model, data, rows), atol=0.02)
+        np.testing.assert_allclose(explanation.values[:, 1], shapley_values(model, data, rows)[:, 1], atol=1e-2)
+
+
+def test_new_numbers_of_categories_are_not_between_others(uniform):
+    """The number of a new category does not make it similar to those with the next numbers."""
+    data = np.column_stack([np.array([1, 2, 9])[np.arange(200) % 3], np.arange(200) % 2, uniform[:, 0].round(1)])
+    effects = {1: 0.0, 2: 1.0, 9: 5.0, 4: -3.0, 0: 7.0}
+
+    def model(X):
+        category = np.array([effects[number] for number in X[:, 0]])
+        return category * X[:, 1] + X[:, 1] * X[:, 2] + 2 * category * X[:, 2]
+
+    rows = np.array([[4, 1, 0.5], [9, 0, 0.5], [0, 1, 0.5]])
+    options = {"background_rows": 200, "further_values": 20}
+    values = TExplainer(model, data, categorical_features=[[0]], **options)(rows).values
+    np.testing.assert_allclose(values, shapley_values(model, data, rows), atol=1e-9)
+
+
 @pytest.mark.parametrize("number", [0, 1, 7])
 def test_a_single_category(uniform, number):
     """The model is not asked about other categories, which do not exist."""
@@ -570,17 +707,15 @@ def test_categorical_features_are_validated():
             TExplainer(model, X, categorical_features=[["cat_core_1", unknown]])
     with pytest.raises(ValueError, match="a group without columns"):
         TExplainer(model, X, categorical_features=[pair, []])
-    with pytest.raises(ValueError, match="first one at position 2. If their category is new or missing"):
-        binary = X.assign(core_1=np.arange(len(X)) % 2)
-        TExplainer(model, binary, categorical_features=[["core_1"]])(binary[:3].assign(core_1=[0, 1, 2]))
+    with pytest.raises(ValueError, match="first one at position 2. If their category is new or missing, explain the"):
+        TExplainer(model, X, categorical_features=[pair])(X[:3].assign(cat_core_1=[1, 0, 0], cat_core_2=[0, 1, 0]))
     with pytest.raises(ValueError, match="only one categorical feature"):
         TExplainer(model, X, categorical_features=[pair, pair])
     with pytest.raises(ValueError, match="one-hot encode"):
         TExplainer(model, X, categorical_features=[["cat_core_1", "core_1"]])
     numbered = X.assign(core_1=np.arange(len(X)) % 3)
-    for attribution in ("gradient", "gradient_x_input"):
-        with pytest.raises(ValueError, match=rf"no slope, which '{attribution}' .* one-hot encode \['core_1'\]"):
-            TExplainer(model, numbered, attribution=attribution, categorical_features=[["core_1"]])
+    with pytest.raises(ValueError, match=r"no slope, which 'gradient' .* or one-hot encode \['core_1'\]"):
+        TExplainer(model, numbered, attribution="gradient", categorical_features=[["core_1"]])
     explainer = TExplainer(model, X, categorical_features=[pair])
     for same in (np.array(pair), X.columns[X.columns.isin(pair)], [X.columns.get_loc(c) for c in pair]):
         values = TExplainer(model, X, categorical_features=[same])(X.iloc[:3]).values
@@ -594,7 +729,7 @@ def test_categorical_features_are_validated():
             explainer(rows)
 
 
-def test_pipelines_are_explained_after_the_encoder():
+def test_steps_after_the_encoder_can_be_explained():
     random = np.random.default_rng(0)
     X = pd.DataFrame({"color": random.choice(["red", "green", "blue"], 200), "size": random.normal(50, 10, 200)})
     encoder = ColumnTransformer(
@@ -605,15 +740,16 @@ def test_pipelines_are_explained_after_the_encoder():
     pipeline = make_pipeline(encoder, StandardScaler(), LogisticRegression()).set_output(transform="pandas")
     pipeline.fit(X, (X["color"] == "red") | (X["size"] > 60))
     colors = ["color_blue", "color_green", "color_red"]
-    with pytest.raises(ValueError, match=r"encode \['color'\] .* explain the steps after that, e.g. pipeline\[1:\]"):
-        TExplainer(pipeline, X)
-    with pytest.raises(ValueError, match="must be 0 and 1. If a pipeline scales them, explain the steps after the"):
+    with pytest.raises(ValueError, match="must be 0 and 1. If a pipeline scales them, explain the whole pipeline"):
         TExplainer(pipeline[-1], pipeline[:-1].transform(X), categorical_features=[colors])
     encoded = pipeline[:1].transform(X)
     explanation = TExplainer(pipeline[1:], encoded, categorical_features=[colors])(encoded, target=True)
     assert list(explanation.feature_names) == [*colors, "size"]
     np.testing.assert_allclose(explanation.predictions, pipeline.decision_function(X))
     np.testing.assert_allclose(explanation.values[:, 3], explanation.gradients[:, 3] * (X["size"] - X["size"].mean()))
+    # The whole pipeline gets the original columns. The attribution of a category is the sum over its columns.
+    original = TExplainer(pipeline, X)(X, target=True).to_frame()
+    np.testing.assert_allclose(original, explanation.merge({"color": colors}).to_frame(), atol=1e-9)
 
 
 def test_logistic_regression_is_explained_exactly(split):
@@ -652,8 +788,102 @@ def test_models_that_rule_out_a_class_are_explained_in_probabilities():
     forest = RandomForestClassifier(20, min_samples_leaf=3, random_state=0).fit(X, y)
     p = forest.predict_proba(X)
     assert (p[:, 1] == 0).mean() > 0.5 and (p[:, 0] > 0).all()  # only the rare class is ever ruled out
-    assert not TExplainer(forest, X).log_odds
-    assert not TExplainer(forest, X[p[:, 1] == 0][:20]).log_odds  # never predicted in a small sample
+    for model in (forest, Renumbered(forest, [0, 1])):  # of a known and of an unknown type
+        assert not TExplainer(model, X).log_odds
+        assert not TExplainer(model, X[p[:, 1] == 0][:20]).log_odds  # never predicted in a small sample
+
+
+def explained_output(model, **options):
+    """What is explained by default for overlapping classes, for which none of these models returns exactly 0."""
+    X, y = make_classification(300, 4, flip_y=0.5, random_state=0)
+    assert (model.fit(X, y).predict_proba(X) > 0).all()
+    return TExplainer(model, X, background_rows=1, **options)(X[:1]).output
+
+
+STUMP, FOREST = DecisionTreeClassifier(max_depth=1), RandomForestClassifier(10, max_depth=1, random_state=0)
+NEIGHBORS, REGRESSION = KNeighborsClassifier(50), LogisticRegression()
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        FOREST,
+        ExtraTreesClassifier(10, max_depth=1, random_state=0),
+        STUMP,
+        NEIGHBORS,
+        RadiusNeighborsClassifier(9),
+        BaggingClassifier(STUMP, random_state=0),
+        BaggingClassifier(LinearSVC(dual=False), 30, max_samples=0.03, random_state=0),  # its members only vote
+        VotingClassifier([("forest", FOREST), ("neighbors", NEIGHBORS)], voting="soft"),
+        OneVsRestClassifier(FOREST),
+        StackingClassifier([("regression", REGRESSION)], final_estimator=STUMP),
+        make_pipeline(StandardScaler(), FOREST),
+        GridSearchCV(make_pipeline(StandardScaler(), NEIGHBORS), {"kneighborsclassifier__n_neighbors": [50]}),
+        RFE(FOREST),
+        SelfTrainingClassifier(FOREST),
+        CalibratedClassifierCV(FOREST),
+        CalibratedClassifierCV(REGRESSION, method="isotonic"),  # shares of the rows with similar scores
+    ],
+)
+def test_models_that_count_votes_are_explained_in_probabilities(model):
+    assert explained_output(model) == "probability"
+    assert explained_output(model, log_odds=True) == "log-odds"
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        REGRESSION,
+        BaggingClassifier(REGRESSION, random_state=0),
+        BaggingClassifier(make_pipeline(StandardScaler(), REGRESSION), random_state=0),
+        VotingClassifier([("forest", FOREST), ("regression", REGRESSION)], voting="soft"),
+        StackingClassifier([("forest", FOREST)]),  # with a logistic regression at the end
+        GridSearchCV(REGRESSION, {"C": [1]}),
+        SelfTrainingClassifier(REGRESSION),
+        CalibratedClassifierCV(REGRESSION),
+        GradientBoostingClassifier(n_estimators=10),
+        AdaBoostClassifier(n_estimators=10),  # its trees vote, but the probabilities are a sigmoid of the result
+    ],
+)
+def test_models_that_do_not_count_votes_are_explained_in_log_odds(model):
+    assert explained_output(model) == "log-odds"
+    assert explained_output(model, log_odds=False) == "probability"
+
+
+def test_forests_with_a_threshold_count_votes():
+    if not hasattr(sklearn.model_selection, "FixedThresholdClassifier"):
+        pytest.skip("since scikit-learn 1.5")
+    model = sklearn.model_selection.FixedThresholdClassifier(FOREST, threshold=0.4)
+    assert explained_output(model) == "probability"
+
+
+def test_other_models_with_the_same_name_are_judged_from_their_probabilities(uniform):
+    class VotingClassifier:
+        def predict_proba(self, X):
+            return np.column_stack([1 - X[:, 0] / 2, X[:, 0] / 2])
+
+    assert TExplainer(VotingClassifier(), uniform)(uniform[:1]).output == "log-odds"
+
+
+@pytest.mark.parametrize("method", ["sigmoid", "temperature"])
+def test_a_forest_that_is_calibrated_later_counts_votes(method):
+    frozen = pytest.importorskip("sklearn.frozen", reason="since scikit-learn 1.6")
+    if method == "temperature" and tuple(map(int, sklearn.__version__.split(".")[:2])) < (1, 8):
+        pytest.skip("since scikit-learn 1.8")
+    explained_output(FOREST)  # fits it
+    assert explained_output(CalibratedClassifierCV(frozen.FrozenEstimator(FOREST), method=method)) == "probability"
+
+
+@pytest.mark.parametrize(
+    ("library", "name", "options"),
+    [
+        ("xgboost", "XGBRFClassifier", {}),
+        ("lightgbm", "LGBMClassifier", {"boosting_type": "rf", "subsample": 0.5, "subsample_freq": 1, "verbose": -1}),
+    ],
+)
+def test_forests_whose_trees_return_log_odds_do_not_count_votes(library, name, options):
+    model = getattr(pytest.importorskip(library), name)(n_estimators=10, n_jobs=1, **options)
+    assert explained_output(model) == "log-odds"
 
 
 def test_neighbors_weighted_by_distance_are_explained_in_probabilities():
@@ -662,7 +892,7 @@ def test_neighbors_weighted_by_distance_are_explained_in_probabilities():
     X = X + 1e-7  # close to the known rows, but not equal
     p = model.predict_proba(X)
     assert (p == 0).any() and p[p > 0].min() < 1e-6  # tiny votes
-    assert not TExplainer(model, X).log_odds
+    assert not TExplainer(model, X).log_odds and not TExplainer(Renumbered(model, [0, 1]), X).log_odds
 
 
 def test_rare_votes_in_32_bits_are_explained_in_probabilities(uniform):
@@ -920,6 +1150,7 @@ def test_lost_precision_does_not_reverse_slopes(uniform, n_classes):
     np.testing.assert_allclose(slopes[np.abs(uniform[:, 0] - 0.35) < 0.05], 2000)  # log-odds from -600 to 0
 
 
+@pytest.mark.filterwarnings("ignore:These attributions can be far off")
 def test_averages_of_rounded_probabilities_are_not_extreme():
     X, y = load_breast_cancer(return_X_y=True)
     X = 10 * (X - X.mean(axis=0)) / X.std(axis=0)  # so that some predictions are extremely certain
@@ -959,7 +1190,7 @@ def test_one_outlier_changes_little():
         return np.tanh(X[:, 0]) + X[:, 1]
 
     rows, spoiled = data[:20], np.vstack([data, [[1e6, 0.0]]])
-    for attribution in ("taylor", "symmetric", "gradient", "gradient_x_input"):
+    for attribution in ("taylor", "symmetric", "gradient"):
         clean, with_outlier = (TExplainer(model, d, attribution=attribution)(rows) for d in (data, spoiled))
         np.testing.assert_allclose(with_outlier.gradients, clean.gradients, atol=0.01)
         np.testing.assert_allclose(with_outlier.values, clean.values, atol=0.05)
@@ -1074,6 +1305,29 @@ def test_single_background_row_is_a_baseline(split, mlp):
     np.testing.assert_allclose(explanation.remainder, remainder, atol=1e-9)
     expected = mean + difference.mul(remainder / difference.sum(axis=1), axis=0)
     np.testing.assert_allclose(explanation.values, expected, atol=1e-9)
+
+
+@pytest.mark.parametrize(
+    ("model", "is_equal"),
+    [
+        (lambda X: np.prod(1 + X, axis=1), True),  # the features support each other
+        (lambda X: 1 - np.exp(-X.sum(axis=1)), True),  # or replace each other
+        (lambda X: X[:, 0] * X[:, 1] * X[:, 2] - X[:, 1] * X[:, 2], False),
+    ],
+)
+def test_a_single_background_row_gives_the_attributions_of_appley(uniform, model, is_equal):
+    """Only if the difference between both effects has the same sign for all features (equations 4 to 10 there)."""
+    baseline = np.zeros(3)
+    alone, last = np.empty(uniform.shape), np.empty(uniform.shape)
+    for i in range(3):
+        only, without = np.tile(baseline, (len(uniform), 1)), uniform.copy()
+        only[:, i], without[:, i] = uniform[:, i], baseline[i]
+        alone[:, i], last[:, i] = model(only) - model(baseline[None]), model(uniform) - model(without)
+    share = (last - alone) / np.abs(last - alone).sum(axis=1, keepdims=True)
+    weight = share + (1 - share.sum(axis=1, keepdims=True)) * np.abs(share)
+    joint = model(uniform) - model(baseline[None]) - alone.sum(axis=1)
+    values = TExplainer(model, baseline[None])(uniform).values
+    assert np.allclose(values, alone + weight * joint[:, None], atol=1e-9) == is_equal
 
 
 @pytest.mark.parametrize("batch_size", [30, 10_000])
@@ -1239,6 +1493,107 @@ def test_background_rows_limit_the_number_of_predictions(uniform):
         assert sum(calls) == 200 + 5 + 5 * (1 + 2 * 3)
 
 
+class SlowModel:
+    """It takes no time, but moves the clock."""
+
+    def __init__(self, monkeypatch, per_row, per_call=0.0, first_call=0.0):
+        self.per_row, self.per_call, self.first_call, self.now = per_row, per_call, first_call, 0.0
+        monkeypatch.setattr("texplainer._timing.perf_counter", lambda: self.now)
+
+    def __call__(self, X):
+        self.now += self.per_row * len(X) + self.per_call + self.first_call
+        self.first_call = 0
+        return X[:, 0]
+
+    def with_probabilities(self):
+        """The same as a classifier, which is also asked for its scores."""
+        return SimpleNamespace(predict_proba=lambda X: expit(np.outer(self(X), [-1, 1])), decision_function=self)
+
+
+@pytest.mark.parametrize(
+    "size, per_row, options, seconds, remedy",
+    [
+        ((100, 10), 0.1, {"background_rows": 20}, 10, "fewer background_rows or typical_values"),  # after the data
+        ((1000, 30), 0.003, {}, 33, "fewer background_rows or typical_values"),  # after 10,000 changes, which tell more
+        ((40_000, 3), 0.004, {}, 80, "a sample as data"),  # after two of five batches
+        ((40_000, 3), 0.006, {"attribution": "taylor"}, 120, "a sample as data"),
+    ],
+)
+def test_a_long_creation_is_announced_early(monkeypatch, size, per_row, options, seconds, remedy):
+    data = np.random.default_rng(0).random(size)
+    model = SlowModel(monkeypatch, per_row)
+    with warnings.catch_warnings(), pytest.raises(UserWarning):
+        warnings.simplefilter("error")
+        TExplainer(model, data, **options)
+    assert model.now == pytest.approx(seconds)
+    model = SlowModel(monkeypatch, per_row)
+    with pytest.warns(UserWarning, match=f"^Creating this explainer .* It takes less time with {remedy}") as record:
+        explainer = TExplainer(model, data, **options)
+    assert [warning.filename for warning in record] == [__file__]
+    assert f"about {model.now / 60:.0f} minutes" in str(record[0].message)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        explainer(data[:1000])
+
+
+def test_the_message_about_time_points_to_the_caller_wherever_it_comes_from(monkeypatch):
+    model = SlowModel(monkeypatch, 0.0085).with_probabilities()  # the scores are the second call
+    with pytest.warns(UserWarning, match="from the first 18,000 of") as record:
+        TExplainer(model, np.random.default_rng(0).random((9000, 10)))
+    assert [warning.filename for warning in record] == [__file__]
+
+
+def test_the_message_about_time_knows_the_number_of_predictions(monkeypatch):
+    """One-hot columns are only measured with a 1, and features with gaps also without a value."""
+    data = np.column_stack([np.eye(4)[np.arange(100) % 4], np.arange(100) % 2, np.arange(100) % 7])
+    data[:5, 4:] = np.nan
+    model, n_predictions = SlowModel(monkeypatch, 0.1), 100 + 100 * (4 * 1 + 3 + 8)
+    with pytest.warns(UserWarning, match=f"of {n_predictions:,} predictions"):
+        TExplainer(model, data, categorical_features=[[0, 1, 2, 3]])
+    assert model.now == pytest.approx(0.1 * n_predictions)
+
+
+def test_a_slow_start_is_mentioned_if_only_the_first_call_is_known(monkeypatch):
+    """Whether the others are as slow, only the next one could tell. It would take 5 minutes then."""
+    data = np.random.default_rng(0).random((1000, 30))
+    model = SlowModel(monkeypatch, per_row=1e-5, first_call=3)
+    with pytest.warns(UserWarning, match="predictions, unless the model only needed so long to start. It takes less"):
+        TExplainer(model, data[:100])
+    assert model.now < 4
+    with pytest.warns(UserWarning, match="from the first 11,000 of [0-9,]+ predictions. It takes less"):
+        TExplainer(SlowModel(monkeypatch, per_row=0.003), data)
+
+
+@pytest.mark.parametrize("size", [(50, 30), (300, 30), (12_000, 3)])
+@pytest.mark.parametrize(
+    "times", [{"per_row": 0.0009}, {"per_row": 0, "per_call": 1}, {"per_row": 0, "per_call": 0.1, "first_call": 2.5}]
+)
+def test_an_ordinary_creation_is_not_announced(monkeypatch, size, times):
+    """Even if the first call takes a while, or every call, however few rows it gets."""
+    model = SlowModel(monkeypatch, **times)
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        TExplainer(model, np.random.default_rng(0).random(size))
+    assert 2 < model.now < 90
+
+
+def test_only_typical_calls_tell_how_long_all_predictions_take(monkeypatch):
+    """Neither the first one, nor one for a few outliers, nor what happens between two calls."""
+    model = SlowModel(monkeypatch, per_row=1e-5, per_call=0.1, first_call=5)
+
+    def slow_choice(*args):
+        model.now += 60
+        return representative_rows(*args)
+
+    monkeypatch.setattr("texplainer.explainer.representative_rows", slow_choice)
+    data = np.random.default_rng(0).random((1000, 60))
+    data[0] = 1000
+    with warnings.catch_warnings():
+        warnings.simplefilter("error")
+        TExplainer(model, data)
+    assert model.now < 70
+
+
 def test_attributions_are_exact_if_features_interact_in_pairs_and_all_values_are_tried():
     random = np.random.default_rng(0)
     data = np.column_stack([random.integers(0, 6, 60), random.choice([-3, 0, 1, 7], 60), random.random(60).round(1)])
@@ -1327,6 +1682,23 @@ def test_typical_values():
         assert not (others > 0).any() or others[others > 0].min() in values
 
 
+@pytest.mark.parametrize("options, n_values", [({}, 250), ({"typical_values": 20}, 70), ({"typical_values": 4}, 38)])
+def test_the_number_of_typical_values_limits_the_number_of_predictions(options, n_values):
+    """Also if values repeat. All categories are measured in any case."""
+    data, calls = np.column_stack([np.linspace(0, 1, 1000) ** 2, np.arange(1000) % 200, np.arange(1000) % 30]), []
+
+    def model(X):
+        calls.append(len(X))
+        return 2 * X[:, 0] - X[:, 1] + 5 * (X[:, 2] == 7)
+
+    explainer = TExplainer(model, data, categorical_features=[[2]], background_rows=10, **options)
+    assert (sum(calls) - 1000) / 10 == pytest.approx(n_values, abs=3)
+    exact = np.column_stack([2 * data[:, 0], -data[:, 1], 5 * (data[:, 2] == 7)])
+    np.testing.assert_allclose(explainer(data).values, exact - exact.mean(axis=0), atol=1e-9)
+    with pytest.raises(ValueError, match="typical_values must be at least 4"):
+        TExplainer(model, data, typical_values=3)
+
+
 @pytest.mark.parametrize(
     "sizes, complete",
     [
@@ -1367,6 +1739,28 @@ def test_units_and_rounding_errors_do_not_decide_which_rows_represent_the_others
     rounded = outputs * (1 + 1e-15 * random.normal(size=outputs.shape))
     chosen = representative_rows(data * [1e-6, 1, 7, 1e5], rounded, 50)
     np.testing.assert_array_equal(chosen, representative_rows(data, outputs, 50))
+
+
+@pytest.mark.parametrize("n_outputs", [1, 2, 3, 4])
+def test_numbers_of_the_classes_do_not_decide_which_rows_represent_the_others(n_outputs):
+    """Nor does the sign of a single output, even if many rows are equal in some way."""
+    random = np.random.default_rng(0)
+    for n_features in 50 * [1, 3]:
+        data = random.integers(0, 3, (90, n_features)).astype(float)  # up to 3 or 27 different rows
+        outputs = random.integers(0, 3, (27, n_outputs))[(data @ 3 ** np.arange(n_features)).astype(int)] / 2
+        chosen = data[representative_rows(data, outputs, 20)]
+        for order in permutations(range(n_outputs)):
+            other = outputs[:, order] if n_outputs > 1 else 7 - outputs
+            np.testing.assert_array_equal(data[representative_rows(data, other, 20)], chosen)
+
+
+def test_missing_values_do_not_hide_how_the_rows_differ():
+    """They count like the lowest value then."""
+    data = np.random.default_rng(0).normal(size=(300, 3))
+    outputs = 1.0 * (data[:, :1] > 0)  # many rows have the same output
+    data[::4, 1] = np.nan
+    filled = np.where(np.isnan(data), np.nanmin(data, axis=0), data)
+    np.testing.assert_array_equal(representative_rows(data, outputs, 50), representative_rows(filled, outputs, 50))
 
 
 def test_an_outlier_does_not_hide_how_the_other_rows_differ():
@@ -1696,24 +2090,12 @@ def test_probabilities_of_all_classes_are_needed(uniform):
         (lambda X: X.to_numpy()[:, :3], "expected 4 features"),
         (lambda X: X.assign(name=["a", None] * 40).to_numpy(), r"expected 4 features, got an array of shape \(80, 5\)"),
         (lambda X: np.zeros((5, 4, 2)), r"expected 4 features, got an array of shape \(5, 4, 2\)"),
-        (lambda X: X.where(X < X.max()), "missing or infinite values in core_1, core_2, noise_1, noise_2: replace"),
-        (lambda X: X.assign(core_2=np.inf), "missing or infinite values in core_2: replace"),
-        (
-            lambda X: X.assign(core_1="a", core_2="1"),
-            r"must be numeric: encode \['core_1', 'core_2'\] as numbers or one-",
-        ),
-        (
-            lambda X: X.assign(core_1=[None, "a"] * (len(X) // 2)),
-            r"encode \['core_1'\] .* if the model is a pipeline that",
-        ),
-        (lambda X: X.assign(core_1=pd.Timestamp("2024-01-01")), r"must be numeric: encode \['core_1'\]"),
-        (lambda X: X.assign(core_1=[None, 1] * (len(X) // 2)).astype(object), "missing or infinite values in core_1: "),
-        (lambda X: X.to_numpy().astype(object) + 1j, "must be numeric"),
-        (lambda X: X.assign(core_1=pd.array([pd.NA] * len(X), dtype="Int64")), "infinite values in core_1: replace"),
-        (
-            lambda X: X.assign(core_1=pd.Categorical([1] * len(X))),
-            r"encode \['core_1'\] .* if the model takes categories itself",
-        ),
+        (lambda X: X.where(X < X.max(), -np.inf), "infinite values in core_1, core_2, noise_1, noise_2: replace"),
+        (lambda X: X.assign(core_1="a", core_2="1"), r"numbers in \['core_1', 'core_2'\], but these rows have not"),
+        (lambda X: X.assign(core_1=[None, "a"] * (len(X) // 2)), r"numbers in \['core_1'\], but these rows have not"),
+        (lambda X: X.assign(core_1=pd.Timestamp("2024-01-01")), r"numbers in \['core_1'\], but these rows have not"),
+        (lambda X: X.assign(core_1=pd.Categorical([1] * len(X))), r"numbers in \['core_1'\], but these rows have not"),
+        (lambda X: X.to_numpy().astype(object) + 1j, "an array must hold numbers"),
         (lambda X: X[X["core_1"] > 2], "no rows"),
     ],
 )
@@ -1727,6 +2109,17 @@ def test_invalid_instances(split, mlp, change, message):
 def test_invalid_options(split, mlp, options):
     with pytest.raises(ValueError):
         TExplainer(mlp, split[0], **options)
+
+
+def test_a_removed_option_tells_what_to_use(uniform):
+    def model(X):
+        return X @ [2.0, -1.0, 3.0]
+
+    message = r'attribution="gradient_x_input" was removed. .* multiply explanation.gradients by explanation.data'
+    with pytest.raises(ValueError, match=message):
+        TExplainer(model, uniform, attribution="gradient_x_input")
+    explanation = TExplainer(model, uniform, attribution="gradient")(uniform)
+    np.testing.assert_allclose(explanation.gradients * explanation.data, uniform * [2, -1, 3])
 
 
 @pytest.mark.parametrize("duplicate", [copy.deepcopy, lambda explainer: pickle.loads(pickle.dumps(explainer))])
@@ -1750,6 +2143,15 @@ def test_repeated_column_names():
     data = pd.DataFrame(np.eye(3), columns=["a", "b", "a"])
     with pytest.raises(ValueError, match=r"repeated column names: \['a'\]"):
         TExplainer(lambda X: X.sum(axis=1), data)
+
+
+def test_repeated_column_names_in_the_rows():
+    """Those of columns that are not needed do not matter."""
+    data = pd.DataFrame(np.arange(40.0).reshape(20, 2), columns=["a", "b"])
+    explainer = TExplainer(lambda X: X["a"] + X["b"], data)
+    np.testing.assert_array_equal(explainer(data.assign(c=1)[["c", "a", "b", "c"]]).values, explainer(data).values)
+    with pytest.raises(ValueError, match=r"repeated column names: \['a'\]"):
+        explainer(data[["a", "b", "a"]])
 
 
 @pytest.mark.filterwarnings("ignore:Allowing arbitrary scalar fill_value:FutureWarning")
@@ -1844,6 +2246,7 @@ def test_any_change_of_any_output_is_reported(uniform, attribution):
         explainer(data[50:60], target=0)
 
 
+@pytest.mark.filterwarnings("ignore:These attributions can be far off")
 def test_a_model_with_another_number_of_classes_is_reported(uniform):
     labels = np.arange(200) % 2
     model = LogisticRegression().fit(uniform, labels)

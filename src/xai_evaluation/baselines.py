@@ -18,7 +18,6 @@ import numpy as np
 
 from ._data import Features
 from ._model import ModelAdapter
-from ._space import limits_without_outliers
 from .explanation import Explanation
 
 if TYPE_CHECKING:
@@ -42,16 +41,16 @@ def shap_explainer(
     Effects are relative to at most 100 rows of ``data``, which are drawn at random. SHAP computes exact values for up
     to 10 features and draws random permutations for more, unless ``tree`` is true.
     TreeSHAP, for ``tree=True``, is exact for any number of features, except for the probabilities of boosted trees,
-    which SHAP only approximates. It does not support every tree model: no multiclass gradient boosting, for example,
-    and log-odds only for binary gradient boosting. The explainer raises an error if its values miss a prediction by
-    more than 1 % of the spread of all predictions.
+    which SHAP only approximates. It does not support every tree model: no multiclass gradient boosting, for example, no
+    text or categories, and log-odds only for binary gradient boosting. The explainer raises an error if its values miss
+    a prediction by more than 1 % of the spread of all predictions.
 
     Parameters
     ----------
     log_odds
         Whether to explain log-odds instead of probabilities. By default, true for models with ``predict_proba``, except
-        those that rule out classes with a probability of exactly 0, judging from ``data``. TreeSHAP explains random
-        forests only with ``log_odds=False``.
+        those that count votes, like random forests, or rule out classes with a probability of exactly 0, judging from
+        ``data``. TreeSHAP explains random forests only in probabilities.
     max_evals
         Number of combinations of features to evaluate for an instance, with all of these rows. By default, it is 500
         for more than 10 features. ``2 * n_features + 1`` is the minimum, which is faster but less precise.
@@ -66,7 +65,7 @@ def shap_explainer(
     options: dict[str, Any] = {}
     if tree:
         output = "probability" if predict.output == "probability" else "raw"
-        explainer = shap.TreeExplainer(model, background, model_output=output)
+        explainer = shap.TreeExplainer(model, _as_numbers(features, background), model_output=output)
         rank = _use_ranks(explainer)
     else:
         options["silent"] = True
@@ -79,7 +78,7 @@ def shap_explainer(
 
     def attribute(x: np.ndarray, column: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
         with _global_random_state(random):
-            result = explainer(rank(x) if tree else x, **options)
+            result = explainer(rank(_as_numbers(features, x)) if tree else x, **options)
         n_outputs = np.size(result.values) // x.size
         values = np.reshape(result.values, (*x.shape, n_outputs))
         base = np.broadcast_to(np.reshape(result.base_values, (-1, n_outputs)), (len(x), n_outputs))
@@ -102,7 +101,7 @@ def shap_explainer(
         if error > max(0.01 * spread, 1e-6 * np.abs(explanation.predictions).max()):  # the second for a single row
             raise ValueError(
                 f"TreeSHAP does not explain the {predict.output} of {type(model).__name__}: it misses one by "
-                f"{error:.2g}. Use tree=False{' or, for a random forest, log_odds=False' if log_odds is None else ''}"
+                f"{error:.2g}. Use tree=False."
             )
         return explanation
 
@@ -123,7 +122,7 @@ def _use_ranks(explainer: Any) -> Callable[[np.ndarray], np.ndarray]:
     thresholds, ranks = np.unique(trees.thresholds, return_inverse=True)
 
     def rank(x: np.ndarray) -> np.ndarray:
-        return np.searchsorted(thresholds, x.astype(precision)).astype(float)
+        return np.where(np.isnan(x), np.nan, np.searchsorted(thresholds, x.astype(precision)))
 
     trees.thresholds = ranks.reshape(trees.thresholds.shape).astype(float)
     explainer.data = rank(explainer.data)
@@ -139,7 +138,7 @@ def lime_explainer(
     LIME: contributions of the features to the prediction of a linear model that is fitted around the instance.
     A contribution is the coefficient of a feature times its deviation from the average of ``data``, so that it has the
     same meaning as SHAP values and the attributions of T-Explainer. Base value and contributions add up to the
-    prediction of the linear model, which can be far from that of the explained model.
+    prediction of the linear model, which can be far from that of the explained model. Numbers must not be missing.
 
     Parameters
     ----------
@@ -152,13 +151,15 @@ def lime_explainer(
         The columns of each categorical feature, by name or position: those of its one-hot encoding, or a single one
         with a number for each category, e.g. ``[["color_red", "color_blue"], ["store"]]``. LIME then draws their values
         from ``data``, although for each column on its own. By default, it treats them as continuous numbers, and the
-        model gets fractions even if ``data`` only has whole numbers.
+        model gets fractions even if ``data`` only has whole numbers. Text and columns with a category type need not be
+        listed.
     options
         Passed to ``explain_instance``, e.g. ``num_samples``. All features are used unless ``num_features`` is given.
     """
     from lime.lime_tabular import LimeTabularExplainer
 
     features, background, predict = _prepare(model, data, log_odds)
+    _check_complete(features, background)
     options = {"num_features": len(features.names), **options}
     categorical = [column for group in features.groups(categorical_features) for column in group]
     explainer = LimeTabularExplainer(
@@ -175,6 +176,7 @@ def lime_explainer(
     background_codes = codes(background)[:, coded]
 
     def attribute(x: np.ndarray, column: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+        _check_complete(features, x)
         coefficients, intercepts = np.zeros_like(x), np.zeros(len(x))
         for i, (row, c) in enumerate(zip(x, column, strict=True)):
             result = explainer.explain_instance(row, lambda rows, c=c: predict(rows)[:, c], **options)
@@ -215,9 +217,11 @@ def custom_explainer(
     method
         ``method(predict, data, x)`` returns the attributions for the instances ``x``, one row for each, and the base
         value that they are relative to: one number, or one per instance, and NaN if there is none. ``data`` and ``x``
-        are matrices of floats. ``predict`` takes such a matrix and returns one number per row. For a classifier, this
-        is the log-odds or the probability of the class to explain. The method is called once for every such class, with
-        the instances whose prediction of this class is explained.
+        are matrices of floats, even if the table has other values: a missing number is NaN, a date is the time since
+        the earliest one in microseconds, and every text or other category has a number, which only stands for this
+        category. A method must not average such numbers. ``predict`` takes such a matrix and returns one number per
+        row. For a classifier, this is the log-odds or the probability of the class to explain. The method is called
+        once for every such class, with the instances whose prediction of this class is explained.
     log_odds
         As for :func:`shap_explainer`.
     """
@@ -298,10 +302,16 @@ def captum_explainer(model: Any, data: Any, method: str = "IntegratedGradients",
         reference = np.broadcast_to(np.asarray(options.get("baselines", 0.0)), x.shape)
         return values, logits(reference.copy())[np.arange(len(x)), column]
 
+    features = Features(data)
+    if features.categories or features.dates:
+        raise ValueError(
+            "a network needs numbers. If it is the last step of a pipeline, explain pipeline[-1] with the data from "
+            "pipeline[:-1].transform(...)"
+        )
     predict = ModelAdapter(logits)
     predict.classes = getattr(model, "classes_", None)
     output = {"logistic": "log-odds", "softmax": "logit", "identity": "prediction"}[model.out_activation_]
-    return _explainer(Features(data), predict, attribute, output)
+    return _explainer(features, predict, attribute, output)
 
 
 def mlp_to_torch(model: Any) -> torch.nn.Sequential:
@@ -348,8 +358,24 @@ def _prepare(model: Any, data: Any, log_odds: bool | None) -> tuple[Features, np
     features = Features(data)
     background, _ = features.matrix(data)
     predict = ModelAdapter(model, features)
-    predict.choose_output(np.clip(background, *limits_without_outliers(background)), log_odds)  # as TExplainer does
+    predict.choose_output(features.without_outliers(background), log_odds)  # as TExplainer does
     return features, background, predict
+
+
+def _as_numbers(features: Features, x: np.ndarray) -> np.ndarray:
+    """Rows for TreeSHAP, which only deals with numbers."""
+    try:
+        return np.asarray(features.original(x, as_array=True), dtype=float)
+    except (TypeError, ValueError):
+        names = [features.names[i] for i in (*features.categories, *features.dates)]
+        raise ValueError(f"TreeSHAP cannot compare text, categories or dates, as in {names}: use tree=False") from None
+
+
+def _check_complete(features: Features, x: np.ndarray) -> None:
+    """Raise if there are missing numbers, for which LIME cannot draw others."""
+    gaps = np.flatnonzero(np.isnan(x).any(axis=0))
+    if len(gaps):
+        raise ValueError(f"LIME does not accept missing numbers: fill the gaps in {[features.names[i] for i in gaps]}")
 
 
 def _explainer(
@@ -366,7 +392,7 @@ def _explainer(
         return Explanation(
             values=values,
             base_values=base_values,
-            data=x,
+            data=features.readable(x),
             predictions=outputs[np.arange(len(x)), column],
             targets=predict.labels(column),
             index=index,

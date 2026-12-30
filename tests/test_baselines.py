@@ -204,7 +204,8 @@ def test_all_explain_the_same_output_by_default(split, mlp):
     for library in ("lime", "shap"):
         pytest.importorskip(library)
     X_train, X_test, y_train = split
-    forest = RandomForestClassifier(10, random_state=0).fit(X_train, y_train)
+    forest = RandomForestClassifier(10, max_depth=1, random_state=0).fit(X_train, y_train)
+    assert (forest.predict_proba(X_train) > 0).all()
     for model, output in ((mlp, "log-odds"), (forest, "probability")):
         adapters = (
             baselines.shap_explainer(model, X_train[:50]),
@@ -519,14 +520,11 @@ def test_treeshap_does_not_return_wrong_values(split):
     pytest.importorskip("shap")
     X_train, X_test, y_train = split
     model = RandomForestClassifier(20, max_depth=1, random_state=0).fit(X_train, y_train)
-    assert (model.predict_proba(X_train) > 0).all()  # so that log-odds are the default, but SHAP explains probabilities
-    for options, message in (
-        ({}, "Use tree=False or, for a random forest, log_odds=False"),
-        ({"log_odds": True}, "Use tree=False$"),
-    ):
-        explain = baselines.shap_explainer(model, X_train, tree=True, **options)
-        with pytest.raises(ValueError, match=message):
-            explain(X_test, 1)
+    explanation = baselines.shap_explainer(model, X_train, tree=True)(X_test, 1)
+    assert explanation.output == "probability"
+    explain = baselines.shap_explainer(model, X_train, tree=True, log_odds=True)  # SHAP explains probabilities
+    with pytest.raises(ValueError, match="does not explain the log-odds of RandomForestClassifier: .* Use tree=False"):
+        explain(X_test, 1)
 
 
 def test_treeshap_accepts_a_single_background_row():

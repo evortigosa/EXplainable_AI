@@ -7,6 +7,7 @@ from typing import NamedTuple
 import numpy as np
 
 from xai_evaluation._model import ModelAdapter
+from xai_evaluation._space import observed
 
 from ._differences import FiniteDifferences, Windows
 
@@ -15,9 +16,12 @@ class _Curve(NamedTuple):
     """Average predictions for different values of one feature."""
 
     values: np.ndarray
-    """The values, in ascending order, shape ``(v,)``."""
+    """The values, in ascending order, shape ``(v,)``. If some are missing, NaN is the last one."""
     outputs: np.ndarray
-    """Average output of the model for each of them, shape ``(v, n_outputs)``. In between, it changes linearly."""
+    """
+    Average output of the model for each of them, shape ``(v, n_outputs)``.
+    In between, it changes linearly, but no line leads to a missing value.
+    """
     shares: np.ndarray
     """How the background data is distributed over the values, shape ``(v,)``."""
     actual: np.ndarray
@@ -34,7 +38,12 @@ class _Curve(NamedTuple):
         """
         Average over the background data of something that is known at some ``points``, each shape ``(m, p)``.
         Between the points, it changes linearly, and beyond them, it stays the same. The result has the shape ``(m,)``.
+        If values are missing, NaN is the last of the points.
         """
+        if np.isnan(self.values[-1]):
+            missing = self.shares[-1]
+            others = self._replace(values=self.values[:-1], shares=self.shares[:-1] / (1 - missing))
+            return (1 - missing) * others.average(points[:, :-1], outputs[:, :-1]) + missing * outputs[:, -1]
         order = points.argsort(axis=1, kind="stable")
         points, outputs = (np.take_along_axis(a, order, axis=1) for a in (points, outputs))
         # How far the data is on the way from each point to the next one: 0 before the first, 1 beyond the second. This
@@ -66,7 +75,8 @@ class AverageEffects:
       consists of the average effect, and of what is special about x, because its other features interact with this
       one. The latter is measured at both ends of the window around x and at some further values. In between, it is
       assumed to change linearly, and beyond them to stay the same, so that x reacts like the rows. If the feature is
-      a category with a number, x gets all categories, since none tells anything about the next one.
+      a category with a number, x gets all categories, since none tells anything about the next one. If some of the
+      rows have no value, x is also tried without it.
 
     If the features interact only in pairs, the mean of both is the SHAP value. Otherwise, these means do not add up to
     the difference between the prediction and the expected one. For example, if a model returns 1 instead of 0 where
@@ -96,11 +106,7 @@ class AverageEffects:
     def __init__(
         self, space: FiniteDifferences, model: ModelAdapter, data: np.ndarray, rows: np.ndarray, outputs: np.ndarray
     ) -> None:
-        values = space.values.copy()
-        for columns, omits_one in space.groups:
-            for i in columns:
-                values[i] = np.array([0.0, 1.0] if omits_one else [1.0])
-
+        values = measured_values(space)
         sizes = [len(v) for v in values]
         feature, value = np.repeat(np.arange(len(values)), sizes), np.concatenate(values)
         is_category = np.isin(feature, [i for columns, _ in space.groups for i in columns])
@@ -138,6 +144,7 @@ class AverageEffects:
                 _Curve(v, curve, shares, actual[i] + expected - _shares(rows[:, i], v) @ curve, expected)
             )
         self._groups, self._further = [columns for columns, _ in space.groups], space.further
+        self._has_gaps = space.missing > 0
         self._model, self._rows, self._actual = model, rows, np.array([curve.actual for curve in self._curves])
 
     def attributions(
@@ -149,10 +156,11 @@ class AverageEffects:
         ``column`` tells which output of the model they are. The last result tells whether an output that was measured
         here for an instance was rounded, shape ``(m,)``.
         """
-        lower, upper = windows.lower, windows.upper
-        x, output = np.clip(X, lower, upper), np.repeat(outputs[:, None], X.shape[1], axis=1)
+        lower, upper, apart = windows.lower, windows.upper, windows.apart
+        # A value that is not next to any other is treated like one beyond the upper end.
+        x, output = np.clip(np.where(apart, upper, X), lower, upper), np.repeat(outputs[:, None], X.shape[1], axis=1)
         beyond = np.zeros(X.shape)
-        for is_end, at_end in ((X >= upper, windows.at_upper), (X <= lower, windows.at_lower)):
+        for is_end, at_end in (((X >= upper) | apart, windows.at_upper), ((X <= lower) & ~apart, windows.at_lower)):
             beyond = np.where(is_end & (x != X), output - at_end, beyond)
             output = np.where(is_end, at_end, output)
 
@@ -166,9 +174,12 @@ class AverageEffects:
             special = np.column_stack(measured) - of_rows
             average[:, i] += of_rows[:, 0] - curve.actual[column]
             own[:, i] += of_rows[:, 0] - curve.expected[column] + special[:, 0] - curve.average(points, special)
+            if self._has_gaps[i]:
+                gaps = np.isnan(X[:, i])
+                average[gaps, i] = (curve.outputs[-1] - curve.actual)[column[gaps]]
 
-        # The average effects of values beyond the data were not measured in advance.
-        instance, feature = np.nonzero(x != X)
+        # The average effects of values beyond the data, and of new categories, were not measured in advance.
+        instance, feature = np.nonzero((x != X) & ~(np.isnan(X) & self._has_gaps))
         n_rows, at_once = len(self._rows), max(1, self._model.batch_size // len(self._rows))
         rounded = np.zeros(len(X), dtype=bool)
         for start in range(0, len(instance), at_once):
@@ -195,9 +206,23 @@ class AverageEffects:
         return weights * np.clip(_ratio(remainder, weights.sum(axis=1, keepdims=True)), -1000, 1000)
 
 
+def measured_values(space: FiniteDifferences) -> list[np.ndarray]:
+    """The values of every feature to measure average effects at. If some rows have no value, NaN is the last one."""
+    values = [np.append(v, np.nan) if gaps else v for v, gaps in zip(space.values, space.missing, strict=True)]
+    for columns, omits_one in space.groups:
+        for i in columns:
+            values[i] = np.array([0.0, 1.0] if omits_one else [1.0])
+    return values
+
+
 def _neighbors(x: np.ndarray, values: np.ndarray) -> tuple[np.ndarray, np.ndarray, np.ndarray]:
-    """Positions of the closest of the sorted ``values`` on both sides of ``x``, and the weight of the second one."""
-    place = np.interp(x, values, np.arange(len(values)))
+    """
+    Positions of the closest of the sorted ``values`` on both sides of ``x``, and the weight of the second one.
+    Missing elements of ``x`` get the last position, which is that of NaN in ``values``.
+    """
+    known = observed(values)
+    place = np.interp(x, known, np.arange(len(known)))
+    place[np.isnan(x)] = len(values) - 1
     left = place.astype(int)
     return left, np.minimum(left + 1, len(values) - 1), place - left
 

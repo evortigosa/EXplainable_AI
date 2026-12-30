@@ -2,19 +2,20 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Mapping, Sequence
 from typing import Any, NamedTuple
 
 import numpy as np
 
 from xai_evaluation._model import ModelAdapter
-from xai_evaluation._space import FeatureSpace, limits_without_outliers
+from xai_evaluation._space import FeatureSpace, limits_without_outliers, observed
 
 
 class Windows(NamedTuple):
     """
     The explained output around ``m`` rows: one window for every feature, while the others keep their values.
-    All arrays but the last two have the shape ``(m, n)``.
+    All arrays but the last two have the shape ``(m, n)``. A value that is missing, or a category that the data do not
+    have, is not next to any other. It gets the window around the median, and has no slope.
     """
 
     lower: np.ndarray
@@ -27,6 +28,8 @@ class Windows(NamedTuple):
     """Output at the upper end."""
     slopes: np.ndarray
     """Average slope of the output in the window."""
+    apart: np.ndarray
+    """Whether the value of the row is not next to any other."""
     elsewhere: np.ndarray
     """Output for each of the values in :attr:`FiniteDifferences.further`, shape ``(m, k)``."""
     rounded: np.ndarray
@@ -39,10 +42,16 @@ class FiniteDifferences(FeatureSpace):
 
     Parameters
     ----------
-    data, groups, bounds, names
+    data, groups, bounds, names, only_observed
         As for :class:`FeatureSpace`.
     further_values
         How many typical values of each feature to try for every row, in addition to its windows.
+    count
+        Number of typical values of each feature, see :func:`typical_values`.
+    samples
+        For some features in ``codes``, how many rows of ``data`` stand for all others if there are more than 1,000
+        categories that hardly repeat, such as names. Otherwise, every row gets all categories, which takes one
+        prediction each.
 
     Attributes
     ----------
@@ -55,22 +64,26 @@ class FiniteDifferences(FeatureSpace):
         How often every category occurs, relative to all rows, for each feature in ``codes``.
     further : tuple of numpy.ndarray
         What to try in addition to windows: the position of a feature and one of its values for each of ``k`` changes.
-        These are all categories of the features in ``codes``. For the others, they are among ``values``, or all of
+        These are the categories of the features in ``codes``. For the others, they are among ``values``, or all of
         them if there are not more than ``further_values``. Features with two values need none, nor do one-hot columns,
-        because a window covers both.
+        because a window covers both. If a feature has missing values, NaN comes last.
     """
 
     def __init__(
         self, data: np.ndarray, groups: Sequence[Sequence[int]] = (), bounds: tuple[Any, Any] | None = None,
-        names: Sequence[Any] | None = None, further_values: int = 0,
+        names: Sequence[Any] | None = None, only_observed: Collection[int] = (), further_values: int = 0,
+        count: int | None = None, samples: Mapping[int, int] | None = None,
     ) -> None:
-        super().__init__(data, groups, bounds, names)
+        super().__init__(data, groups, bounds, names, only_observed)
         inside = data if bounds is None else np.clip(data, self.low, self.high)
-        self.values = typical_values(inside)
+        self.values = typical_values(inside, count)
         self.shares = {}
         for i in self.codes:
-            self.values[i], counts = np.unique(data[:, i], return_counts=True)
-            self.shares[i] = counts / len(data)
+            column = observed(data[:, i])
+            if samples and i in samples and len(self.levels[i]) > max(1000, len(column) / 2):  # as in typical_values
+                column = np.quantile(column, (np.arange(samples[i]) + 0.5) / samples[i], method="nearest")
+            self.values[i], counts = np.unique(column, return_counts=True)
+            self.levels[i], self.shares[i] = self.values[i], counts / len(column)
         for i in range(data.shape[1]):
             if i not in self.levels:
                 self.values[i] = np.union1d(self.values[i], [self.low[i], self.high[i]])
@@ -81,11 +94,12 @@ class FiniteDifferences(FeatureSpace):
             if i in self.levels and i not in self.codes and len(values) <= 2:
                 values = values[:0]
             elif i not in self.codes and len(values) > further_values:
-                quantiles = np.quantile(inside[:, i], (np.arange(further_values) + 0.5) / max(further_values, 1))
+                middles = (np.arange(further_values) + 0.5) / max(further_values, 1)
+                quantiles = np.quantile(observed(inside[:, i]), middles)
                 distances = np.abs(values[:, None] - quantiles)
                 is_closest = distances <= distances.min(axis=0) * (1 + 1e-6)
                 values = values[np.unique(is_closest.argmax(axis=0))]  # the first, if two are equally close
-            further.append(values)
+            further.append(np.append(values, np.nan) if self.missing[i] else values)
         self.further = np.repeat(np.arange(len(further)), [len(v) for v in further]), np.concatenate(further)
 
     def change(self, rows: np.ndarray, feature: np.ndarray, value: np.ndarray) -> np.ndarray:
@@ -116,14 +130,18 @@ class FiniteDifferences(FeatureSpace):
         that the encoding leaves out or, if there is none, the average over all categories.
         """
         m, n = X.shape
+        apart = np.isnan(X)
+        for i in self.codes:
+            apart[:, i] |= ~np.isin(X[:, i], self.levels[i])
+        usual = np.where(apart, self.median, X)
         # The factor lets a window of the full range always reach both bounds, however the numbers are rounded.
-        inside, reach = np.clip(X, self.low, self.high), (1 + 1e-9) * step * self.spread
+        inside, reach = np.clip(usual, self.low, self.high), (1 + 1e-9) * step * self.spread
         lower, upper = np.maximum(inside - reach, self.low), np.minimum(inside + reach, self.high)
         for i, levels in self.levels.items():
             lower[:, i], upper[:, i] = _observed_window(inside[:, i], levels, reach[i])
         if to_median:
             lower, upper = np.minimum(lower, self.median), np.maximum(upper, self.median)
-        known = np.clip(X, self.lowest, self.highest)
+        known = np.clip(usual, self.lowest, self.highest)
         lower, upper = np.minimum(lower, known), np.maximum(upper, known)
         for columns, _ in self.groups:
             lower[:, columns], upper[:, columns] = 0, 1
@@ -149,7 +167,8 @@ class FiniteDifferences(FeatureSpace):
         width = np.maximum(upper, X) - np.minimum(lower, X)
         change = np.where(X > upper, outputs[:, None], at_upper) - np.where(X < lower, outputs[:, None], at_lower)
         slopes = np.divide(change, width, out=np.zeros((m, n)), where=width > 0)
-        return Windows(lower, upper, at_lower, at_upper, slopes, measured[:, 2 * n :], rounded)
+        slopes[apart] = np.nan
+        return Windows(lower, upper, at_lower, at_upper, slopes, apart, measured[:, 2 * n :], rounded)
 
 
 def representative_rows(data: np.ndarray, outputs: np.ndarray, count: int) -> np.ndarray:
@@ -162,6 +181,8 @@ def representative_rows(data: np.ndarray, outputs: np.ndarray, count: int) -> np
     equal outputs are sorted by the sum of their values, weighted by how the features vary with the outputs. The order
     of the columns only matters if this is equal, too. An outlier hardly affects these sums, but keeps its place among
     the outputs.
+    Nor should they depend on the numbers of the classes or on the sign of a single output. So the outputs are sorted by
+    their averages, relative to their ranges. A single one is replaced by its negative if the average is lower then.
     """
 
     def scaled(values: np.ndarray, with_outliers: bool = False) -> np.ndarray:
@@ -171,30 +192,42 @@ def representative_rows(data: np.ndarray, outputs: np.ndarray, count: int) -> np
             values = (values - low) / np.where(high > low, high - low, 1)
             return np.round(values, 9)  # so that rounding errors do not decide
 
+    def irregular(i: np.ndarray) -> np.ndarray:
+        return (i**2 * np.sqrt(5) + 0.5) % 1  # because the square root is irrational
+
+    n_outputs = outputs.shape[1]
+    if n_outputs == 1:
+        outputs = np.hstack([outputs, -outputs])
+    usual, rank = scaled(outputs), np.lexsort(data.T).argsort()  # the place of each row if they are sorted by values
+    # If averages are equal, sums with irregular weights decide, which only depend on the values of the rows.
+    weighted = irregular(rank) @ (outputs - outputs.mean(axis=0))
+    columns = np.lexsort([weighted, np.round(usual.mean(axis=0), 9)])[::-1][-n_outputs:]  # one of two for both signs
+    outputs, usual = outputs[:, columns], usual[:, columns]
+
     rows, largest = np.arange(len(data)), outputs.argmax(axis=1)
-    features, usual = scaled(data), scaled(outputs)
+    features = np.nan_to_num(scaled(data))  # a missing value counts like the lowest one here
     covariances = np.round(features.T @ (usual - usual.mean(axis=0)) / len(data), 9)
     sums = scaled(features @ covariances)
-    order = np.lexsort([*data.T, sums[rows, largest], scaled(outputs, with_outliers=True)[rows, largest], largest])
+    order = np.lexsort([rank, sums[rows, largest], scaled(outputs, with_outliers=True)[rows, largest], largest])
 
     count = min(count, len(data))
     ends = np.arange(count + 1, dtype=np.int64) * len(data) // count  # 32 bits, a default on Windows, can overflow
-    place = (np.arange(count) ** 2 * np.sqrt(5) + 0.5) % 1  # irregular, because the square root is irrational
-    return order[ends[:-1] + (place * np.diff(ends)).astype(int)]
+    return order[ends[:-1] + (irregular(np.arange(count)) * np.diff(ends)).astype(int)]
 
 
-def typical_values(data: np.ndarray, count: int = 20, limit: int = 1000) -> list[np.ndarray]:
+def typical_values(data: np.ndarray, count: int | None = None, limit: int = 1000) -> list[np.ndarray]:
     """
     Sorted values of every column that represent all others: roughly ``count``, or all if there are not more.
-    All values are returned, too, if they repeat, i.e. occur at least twice on average. They could be codes of
-    categories, whose order means nothing, so that no value tells anything about the next one. But all columns together
-    may have at most ``limit`` such values, or 50 per column. If they have more, columns with fewer values go first.
+    By default, there are roughly 20. All values are returned then, too, if they repeat, i.e. occur at least twice on
+    average. They could be codes of categories, whose order means nothing, so that no value tells anything about the
+    next one. But all columns together may have at most ``limit`` such values, or 50 per column. If they have more,
+    columns with fewer values go first.
     """
-    typical, repeating = [], {}
-    for i, column in enumerate(data.T):
+    typical, repeating, n = [], {}, 20 if count is None else count
+    for i, column in enumerate(map(observed, data.T)):
         values, counts = np.unique(column, return_counts=True)
-        typical.append(values if len(values) <= count else _representative_values(values, counts, count))
-        if 2 * len(values) <= len(column):
+        typical.append(values if len(values) <= n else _representative_values(values, counts, n))
+        if count is None and 2 * len(values) <= len(column):
             repeating[i] = values
     sizes, columns = np.unique([len(values) for values in repeating.values()], return_counts=True)
     affordable = sizes[np.cumsum(sizes * columns) <= max(limit, 50 * len(typical))]

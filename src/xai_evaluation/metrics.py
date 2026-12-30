@@ -9,6 +9,7 @@ Function                    Question                                            
 `local_accuracy`            Do base value and attributions add up to the prediction?        error 0, LAP 1
 `stability`                 Do similar instances get similar explanations?                  0
 `consistency`               Do neighbors in the data get more similar explanations?         high
+`agreement`                 How far are the attributions from those of another explainer?   0
 ==========================  ==============================================================  ===================
 
 No metric is enough on its own. An explanation that is the same for every instance is perfectly stable, and random
@@ -51,7 +52,7 @@ from sklearn.neighbors import NearestNeighbors
 
 from ._data import Features
 from ._model import ModelAdapter
-from ._space import FeatureSpace, limits_without_outliers
+from ._space import FeatureSpace, observed
 from .explanation import Explanation
 
 Explainers = Mapping[str, Callable[[Any, np.ndarray], "Explanation | np.ndarray | pd.DataFrame"]]
@@ -82,7 +83,7 @@ def prediction_gap(
         The columns of each categorical feature, by name or position: those of its one-hot encoding, or a single one
         with a number for each category, e.g. ``[["color_red", "color_blue"], ["store"]]``. One-hot columns count as
         one feature and are replaced together. Its attribution is the sum over them, which is right for effects, while
-        slopes cancel out.
+        slopes cancel out. Columns with text or a category type need not be listed.
     n_rows
         Number of rows drawn from ``data`` for every instance. For each explainer, instance and number in ``top_k``, the
         model predicts twice as many.
@@ -265,9 +266,9 @@ def stability(
       divided by that of the instance, both in units of the spread of each feature, and the latter measured from the
       smallest usual values.
     - ``ros``, relative output stability, divides it by the change of the model output, in log-odds or, if the model
-      rules out classes with a probability of 0, in probabilities. For regressors and functions, the unit is the
-      standard deviation of the predictions. Where the explanation changes and the output does not, ``ros`` is infinite.
-      This is common for small tree models.
+      counts votes or rules out classes with a probability of 0, in probabilities. For regressors and functions, the
+      unit is the standard deviation of the predictions. Where the explanation changes and the output does not, ``ros``
+      is infinite. This is common for small tree models.
     - ``res``, run explanation stability, is the change between two explanations of the *same* instance. It is 0 for
       deterministic explainers. For explainers that draw random samples, it is the part of ``sensitivity`` that more
       samples would reduce.
@@ -285,7 +286,7 @@ def stability(
         Standard deviation of the noise as a fraction of the spread of each feature, which is its range if its values
         are evenly spread: one number, or one per feature. For columns of a data frame that have a type for whole
         numbers, it is rounded up or down at random, so that its average size stays the same. Copies that are not
-        changed at all do not count. Features with only two values are never changed.
+        changed at all do not count. Missing values, dates and features with only two values are never changed.
     n_samples
         Number of copies of each instance. Every explainer explains these copies, and the instance itself twice.
     aggregate
@@ -321,8 +322,8 @@ def stability(
     deviation = np.broadcast_to(np.asarray(noise, dtype=float), n)
     if not (np.isfinite(deviation) & (deviation >= 0)).all():
         raise ValueError("noise must not be negative")
-    deviation = deviation * space.spread * [len(np.unique(column)) > 2 for column in evaluation.background.T]
-    deviation[space.codes] = 0
+    deviation = deviation * space.spread * [len(np.unique(observed(column))) > 2 for column in evaluation.background.T]
+    deviation[[*space.codes, *evaluation.features.dates]] = 0
     if aggregate not in ("mean", "max"):
         raise ValueError(f"unknown aggregate {aggregate!r}")
 
@@ -330,11 +331,12 @@ def stability(
     shift = deviation * random.normal(size=(m, n_samples, n))
     whole = evaluation.features.is_whole
     shift[:, :, whole] = np.floor(shift[:, :, whole] + random.random((m, n_samples, whole.sum())))
+    shift = np.where(np.isnan(x)[:, None], 0, shift)
     is_changed = shift.any(axis=2)
     if not is_changed.any():
         raise ValueError(
             "no feature is changed: noise is 0 or too small for whole numbers, or data has no feature with more than "
-            "two values that is not categorical"
+            "two values that is neither categorical nor a date"
         )
     samples = x[:, None] + shift
     outputs = evaluation.predict(samples.reshape(-1, n)).reshape(m, n_samples, -1)
@@ -399,6 +401,7 @@ def consistency(
         Number of neighbors of each instance.
     categorical_features
         As for :func:`prediction_gap`. Two different categories have the same distance then, whatever their numbers are.
+        Missing values count as one more category.
     per_instance
         Return the values of every instance instead of their means.
 
@@ -436,6 +439,43 @@ def consistency(
     return _table(results, evaluation, per_instance)
 
 
+def agreement(
+    model: Any, explainers: Explainers, X: Any, reference: Callable[[Any, np.ndarray], Any], *,
+    categorical_features: Sequence[Sequence[Any]] = (), per_instance: bool = False,
+) -> pd.DataFrame:
+    """
+    Agreement with another explainer: how far are the attributions from those of the ``reference``?
+    ``distance`` is the sum of the absolute differences between the attributions of both, relative to the sum of the
+    absolute attributions of the ``reference``. It is 0 if they are the same, and 1 for an explanation that consists of
+    zeros. The result is the median over the instances.
+
+    Parameters
+    ----------
+    reference
+        The explainer to compare with, for example TreeSHAP, or a T-Explainer for an older version of the model. In the
+        latter case, a warning tells that it explains another model than the one evaluated.
+    categorical_features
+        As for :func:`prediction_gap`. The attribution of a one-hot encoded feature is the sum over its columns.
+    per_instance
+        Return the distance of every instance instead of their median.
+
+    Notes
+    -----
+    This only tells which attributions are right if the ``reference`` is. Two explainers can agree and both be wrong.
+    """
+    if not callable(reference):
+        raise TypeError("reference must be an explainer. For known attributions, pass lambda X, target: attributions.")
+    evaluation = _Evaluation(model, explainers, X)
+    unit = evaluation.units(categorical_features)
+    expected = _sum_by_unit(evaluation.explain("the reference", reference)[0], unit)
+    size = np.abs(expected).sum(axis=1)
+    results = {}
+    for name, explain in explainers.items():
+        values = _sum_by_unit(evaluation.explain(name, explain)[0], unit)
+        results[name] = {"distance": _ratio(np.abs(values - expected).sum(axis=1), size)}
+    return _table(results, evaluation, per_instance, medians=("distance",))
+
+
 class _Evaluation:
     """The instances under evaluation, with the model output of each that is being explained."""
 
@@ -465,7 +505,7 @@ class _Evaluation:
         if x is None:
             x, target, rows = self.x, self.target, copy(self.original)
         else:
-            rows = x.copy() if columns is None else self.features.frame(x.copy())
+            rows = self.features.original(x.copy())
         result = explain(rows, np.array(target))  # copies, because some explainers change their input
         explanation = result if isinstance(result, Explanation) else None
         try:
@@ -538,8 +578,9 @@ class _Evaluation:
     @cached_property
     def _default_output(self) -> str:
         """What the explainers explain by default. They decide without outliers, for which many models return a 0."""
-        rows = np.clip(self.background, *limits_without_outliers(self.background))
-        outputs = self._background_outputs if np.array_equal(rows, self.background) else self.predict(rows)
+        rows = self.features.without_outliers(self.background)
+        is_same = np.array_equal(rows, self.background, equal_nan=True)
+        outputs = self._background_outputs if is_same else self.predict(rows)
         return "log-odds" if self.predict.has_log_odds(rows, outputs) else "probability"
 
     @cached_property
@@ -561,10 +602,14 @@ def _centered_logits(p: np.ndarray) -> np.ndarray:
 
 
 def _coordinates(x: np.ndarray, space: FeatureSpace) -> np.ndarray:
-    """Position of the rows, in units of the spread of each feature. Categories with a number get one-hot columns."""
+    """
+    Position of the rows, in units of the spread of each feature.
+    Categories with a number get one-hot columns, and features with missing values one column that tells where they are.
+    """
+    gaps = np.isnan(x)
     position = np.divide(x - space.low, space.spread, out=np.zeros_like(x), where=space.spread > 0)
-    position[:, space.codes] = 0
-    return np.hstack([position, *(x[:, [i]] == space.levels[i] for i in space.codes)])
+    position[:, space.codes], position[gaps] = 0, 0
+    return np.hstack([position, gaps[:, gaps.any(axis=0)], *(x[:, [i]] == space.levels[i] for i in space.codes)])
 
 
 def _sum_by_unit(values: np.ndarray, unit: np.ndarray) -> np.ndarray:

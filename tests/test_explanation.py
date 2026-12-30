@@ -157,10 +157,9 @@ def test_plots_of_a_single_probability_name_no_class(split, mlp):
 
 
 @pytest.mark.filterwarnings("ignore:This plot mixes the effects")
-@pytest.mark.parametrize("attribution", ["gradient", "gradient_x_input"])
-def test_slopes_have_no_waterfall(split, mlp, attribution):
+def test_slopes_have_no_waterfall(split, mlp):
     pytest.importorskip("shap")
-    slopes = TExplainer(mlp, split[0], attribution=attribution)(split[1])
+    slopes = TExplainer(mlp, split[0], attribution="gradient")(split[1])
     assert np.isnan(slopes.base_values).all()
     with pytest.raises(ValueError, match="do not add up"):
         plots.waterfall(slopes)
